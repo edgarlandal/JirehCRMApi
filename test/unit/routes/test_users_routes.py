@@ -4,7 +4,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.models.user import UserRole
-from app.schemas.user import UserCreate, UserProfileUpdate
+from app.modules.users.presentation.http.schemas.user import UserCreate, UserProfileUpdate
 
 
 @pytest.fixture(autouse=True)

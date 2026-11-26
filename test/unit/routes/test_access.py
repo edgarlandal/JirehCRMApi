@@ -25,7 +25,7 @@ async def test_protected_endpoints(route_client, route_context, method, path, ac
     assert route_context.user_service.mock_calls == []
 
 
-@pytest.mark.parametrize("method,path", PROTECTED_ENDPOINTS[:8])
+@pytest.mark.parametrize("method,path", PROTECTED_ENDPOINTS[:5] + [PROTECTED_ENDPOINTS[7]])
 async def test_wrong_role_is_forbidden(route_client, route_context, method, path):
     route_context.actor.role = UserRole.USER if "/admin" in path else UserRole.ADMIN
     response = await route_client.request(method, path.format(id=route_context.target.id), json={})

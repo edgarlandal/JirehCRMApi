@@ -14,7 +14,7 @@ from app.api.dependencies import (
 )
 from app.main import create_app
 from app.models.user import UserRole
-from app.services.user import UserService
+from app.modules.users.application.use_cases.legacy_user_service import UserService
 
 
 @pytest.fixture

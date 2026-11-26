@@ -8,16 +8,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-from app.api.routes import admin, auth, healthy, users
-from app.api.routes import (
-    appointments,
-    contacts,
-    customers,
-    interactions,
-    services,
-    ticket_comments,
-    tickets,
-)
+from app.api.routes import healthy
 from app.core.config import settings
 from app.core.error_handlers import register_exception_handler
 from app.core.middleware import (
@@ -25,6 +16,29 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from app.core.rate_limit import limiter
+from app.modules.appointments.presentation.http.routes.appointments import (
+    router as appointments_router,
+)
+from app.modules.catalog.presentation.http.routes.services import (
+    router as catalog_router,
+)
+from app.modules.contacts.presentation.http.routes.contacts import (
+    router as contacts_router,
+)
+from app.modules.customers.presentation.http.routes.customers import (
+    router as customers_router,
+)
+from app.modules.interactions.presentation.http.routes.interactions import (
+    router as interactions_router,
+)
+from app.modules.ticket_comments.presentation.http.routes.ticket_comments import (
+    router as ticket_comments_router,
+)
+from app.modules.tickets.presentation.http.routes.tickets import (
+    router as tickets_router,
+)
+from app.modules.users.presentation.http.routes import admin, auth
+from app.modules.users.presentation.http.routes.users import router as users_router
 
 
 class LoggedFastAPI(FastAPI):
@@ -64,14 +78,14 @@ def create_app():
     api_router.include_router(healthy.router)
     api_router.include_router(auth.router)
     api_router.include_router(admin.router)
-    api_router.include_router(users.router)
-    api_router.include_router(customers.router)
-    api_router.include_router(contacts.router)
-    api_router.include_router(services.router)
-    api_router.include_router(interactions.router)
-    api_router.include_router(appointments.router)
-    api_router.include_router(tickets.router)
-    api_router.include_router(ticket_comments.router)
+    api_router.include_router(users_router)
+    api_router.include_router(customers_router)
+    api_router.include_router(contacts_router)
+    api_router.include_router(catalog_router)
+    api_router.include_router(interactions_router)
+    api_router.include_router(appointments_router)
+    api_router.include_router(tickets_router)
+    api_router.include_router(ticket_comments_router)
     app.include_router(api_router)
 
     return app

@@ -21,7 +21,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.schemas.user import UserProfileUpdate
+from app.modules.users.presentation.http.schemas.user import UserProfileUpdate
 
 
 def test_argon2id_hash_and_wrong_password():

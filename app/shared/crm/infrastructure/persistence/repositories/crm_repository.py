@@ -1,0 +1,109 @@
+from typing import Any, Generic, TypeVar
+from uuid import UUID
+
+from sqlalchemy import Select, or_, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.customers.infrastructure.persistence.models.customer import Customer
+from app.shared.crm.infrastructure.persistence.repositories.base_repository import BaseRepository
+from app.shared.crm.application.queries import CRMFilters
+
+Record = TypeVar("Record")
+
+MAX_PAGE_SIZE = 100
+DATE_FILTERS = {
+    "created_from": ("created_at", True),
+    "created_until": ("created_at", False),
+    "occurred_from": ("occurred_at", True),
+    "occurred_until": ("occurred_at", False),
+    "starts_from": ("starts_at", True),
+    "starts_until": ("starts_at", False),
+}
+
+
+class CRMRepository(BaseRepository[Record], Generic[Record]):
+    """Persistence only. The service supplies the authorized customer owner scope.
+
+    Responses contain scalar fields; all ORM relationships use lazy='raise'.
+    No implicit relationship IO is needed for response serialization.
+    Like UserRepository, this layer owns commit/rollback for each mutation.
+    """
+
+    search_fields: tuple[str, ...] = ()
+
+    def __init__(self, model: type[Record], db: AsyncSession):
+        super().__init__(model, db)
+        self.db = db
+
+    def query(self, owner_id: UUID | None = None) -> Select:
+        query = select(self.model)
+        if owner_id is None:
+            return query
+        return self._apply_owner_scope(query, owner_id)
+
+    def _apply_owner_scope(self, query: Select, owner_id: UUID) -> Select:
+        """Default for resources linked directly to a customer; specialize as needed."""
+        return query.join(Customer, self.model.customer_id == Customer.id).where(
+            Customer.assigned_to_id == owner_id
+        )
+
+    async def get_by_id(
+        self, record_id: UUID, *, owner_id: UUID | None = None
+    ) -> Record | None:
+        result = await self.db.execute(
+            self.query(owner_id).where(self.model.id == record_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def get_all(
+        self, filters: CRMFilters, *, owner_id: UUID | None = None
+    ) -> tuple[list[Record], int]:
+        query = self._apply_filters(self.query(owner_id), filters)
+        query = query.order_by(self.model.created_at.desc(), self.model.id.desc())
+        # Keep bounds even when a caller bypasses schema validation.
+        limit = min(max(filters.limit, 1), MAX_PAGE_SIZE)
+        offset = max(filters.offset, 0)
+        return await self.get_pagination(query, limit, offset)
+
+    def _apply_filters(self, query: Select, filters: CRMFilters) -> Select:
+        values = filters.model_dump(exclude_none=True, exclude={"limit", "offset"})
+        for name, value in values.items():
+            if name == "search":
+                query = self._apply_search(query, value)
+            elif name in DATE_FILTERS:
+                field, is_lower_bound = DATE_FILTERS[name]
+                column = getattr(self.model, field)
+                query = query.where(
+                    column >= value if is_lower_bound else column <= value
+                )
+            else:
+                query = query.where(getattr(self.model, name) == value)
+        return query
+
+    def _apply_search(self, query: Select, value: str) -> Select:
+        # Escape LIKE wildcards so user input remains a literal substring.
+        escaped = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        conditions = (
+            getattr(self.model, field).ilike(f"%{escaped}%", escape="\\")
+            for field in self.search_fields
+        )
+        return query.where(or_(*conditions))
+
+    async def create(self, record: Record) -> Record:
+        return await self.save(record)
+
+    async def save(self, record: Record) -> Record:
+        try:
+            self.db.add(record)
+            await self.db.commit()
+            await self.db.refresh(record)
+            return record
+        except SQLAlchemyError:
+            await self.db.rollback()
+            raise
+
+    async def update(self, record: Record, values: dict[str, Any]) -> Record:
+        for name, value in values.items():
+            setattr(record, name, value)
+        return await self.save(record)

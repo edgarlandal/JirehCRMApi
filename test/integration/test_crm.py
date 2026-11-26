@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
@@ -10,63 +10,72 @@ from sqlalchemy import delete, event, inspect, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import selectinload
 
-from app.models.appointment import Appointment
-from app.models.contact import Contact
-from app.models.crm_enums import CustomerStatus, TicketStatus
-from app.models.customer import Customer
-from app.models.interaction import Interaction
-from app.models.service import Service
-from app.models.ticket import Ticket
-from app.models.ticket_comment import TicketComment
+from app.modules.appointments.infrastructure.persistence.models.appointment import Appointment
+from app.modules.contacts.infrastructure.persistence.models.contact import Contact
+from app.modules.customers.domain.enums import CustomerStatus
+from app.modules.tickets.domain.enums import TicketStatus
+from app.modules.customers.infrastructure.persistence.models.customer import Customer
+from app.modules.interactions.infrastructure.persistence.models.interaction import Interaction
+from app.modules.catalog.infrastructure.persistence.models.service import Service
+from app.modules.tickets.infrastructure.persistence.models.ticket import Ticket
+from app.modules.ticket_comments.infrastructure.persistence.models.ticket_comment import TicketComment
 from app.models.user import User, UserRole
-from app.repositories.appointment import AppointmentRepository
-from app.repositories.contact import ContactRepository
-from app.repositories.customer import CustomerRepository
-from app.repositories.interaction import InteractionRepository
-from app.repositories.service import ServiceRepository
-from app.repositories.ticket import TicketRepository
-from app.repositories.ticket_comment import TicketCommentRepository
-from app.repositories.user import UserRepository
-from app.schemas.appointment import (
+from app.modules.appointments.infrastructure.persistence.repositories.appointment import AppointmentRepository
+from app.modules.contacts.infrastructure.persistence.repositories.contact import ContactRepository
+from app.modules.customers.infrastructure.persistence.repositories.customer import CustomerRepository
+from app.modules.interactions.infrastructure.persistence.repositories.interaction import InteractionRepository
+from app.modules.catalog.infrastructure.persistence.repositories.service import ServiceRepository
+from app.modules.tickets.infrastructure.persistence.repositories.ticket import TicketRepository
+from app.modules.ticket_comments.infrastructure.persistence.repositories.ticket_comment import TicketCommentRepository
+from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_legacy_user_repository import UserRepository
+from app.modules.appointments.presentation.http.schemas.appointment import (
     AppointmentCreate,
     AppointmentFilters,
     AppointmentResponse,
     AppointmentUpdate,
 )
-from app.schemas.contact import ContactCreate, ContactFilters, ContactUpdate
-from app.schemas.customer import CustomerCreate, CustomerFilters, CustomerUpdate
-from app.schemas.interaction import (
+from app.modules.contacts.presentation.http.schemas.contact import ContactCreate, ContactFilters, ContactUpdate
+from app.modules.customers.presentation.http.schemas.customer import CustomerCreate, CustomerFilters, CustomerUpdate
+from app.modules.interactions.presentation.http.schemas.interaction import (
     InteractionCreate,
     InteractionFilters,
     InteractionUpdate,
 )
-from app.schemas.service import ServiceCreate, ServiceFilters
-from app.schemas.ticket import TicketCreate, TicketFilters, TicketResponse, TicketUpdate
-from app.schemas.ticket_comment import (
+from app.modules.catalog.presentation.http.schemas.service import ServiceCreate, ServiceFilters
+from app.modules.tickets.presentation.http.schemas.ticket import TicketCreate, TicketFilters, TicketResponse, TicketUpdate
+from app.modules.ticket_comments.presentation.http.schemas.ticket_comment import (
     TicketCommentCreate,
     TicketCommentFilters,
     TicketCommentUpdate,
 )
-from app.services.appointment import AppointmentService
-from app.services.contact import ContactService
-from app.services.customer import CustomerService
-from app.services.interaction import InteractionService
-from app.services.service_catalog import ServiceCatalogService
-from app.services.ticket import TICKET_TRANSITIONS, TicketService
-from app.services.ticket_comment import TicketCommentService
-from app.services.user import UserService
+from app.modules.appointments.application.use_cases.appointment import AppointmentService
+from app.modules.contacts.application.use_cases.contact import ContactService
+from app.shared.crm.application.use_cases.crm_relations import CRMRelations
+from app.modules.customers.application.use_cases.customer import CustomerService
+from app.modules.interactions.application.use_cases.interaction import InteractionService
+from app.modules.catalog.application.use_cases.service_catalog import ServiceCatalogService
+from app.modules.tickets.application.use_cases.ticket import TICKET_TRANSITIONS, TicketService
+from app.modules.ticket_comments.application.use_cases.ticket_comment import TicketCommentService
+from app.modules.users.application.use_cases.legacy_user_service import UserService
 
 
 @pytest_asyncio.fixture
 async def crm(db_session, test_user, admin_user):
+    relations = CRMRelations(
+        customers=CustomerRepository(db_session),
+        contacts=ContactRepository(db_session),
+        users=UserRepository(db_session),
+        catalog=ServiceRepository(db_session),
+    )
+    tickets = TicketService(TicketRepository(db_session), relations)
     services = SimpleNamespace(
-        customer=CustomerService(CustomerRepository(db_session)),
-        contact=ContactService(ContactRepository(db_session)),
+        customer=CustomerService(CustomerRepository(db_session), relations),
+        contact=ContactService(ContactRepository(db_session), relations),
         catalog=ServiceCatalogService(ServiceRepository(db_session)),
-        interaction=InteractionService(InteractionRepository(db_session)),
-        appointment=AppointmentService(AppointmentRepository(db_session)),
-        ticket=TicketService(TicketRepository(db_session)),
-        comment=TicketCommentService(TicketCommentRepository(db_session)),
+        interaction=InteractionService(InteractionRepository(db_session), relations),
+        appointment=AppointmentService(AppointmentRepository(db_session), relations),
+        ticket=tickets,
+        comment=TicketCommentService(TicketCommentRepository(db_session), tickets),
     )
     customer = await services.customer.create(
         CustomerCreate(name="ACME", customer_type="COMPANY"), test_user
@@ -94,7 +103,7 @@ async def crm(db_session, test_user, admin_user):
     comment = await services.comment.create(
         TicketCommentCreate(ticket_id=ticket.id, body="Investigating"), test_user
     )
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     interaction = await services.interaction.create(
         InteractionCreate(
             customer_id=customer.id,
@@ -292,7 +301,7 @@ async def test_customer_assignment_and_reassignment(crm, test_user, admin_user):
             {
                 "channel": "NOTE",
                 "summary": "Note",
-                "occurred_at": datetime.now(timezone.utc),
+                "occurred_at": datetime.now(UTC),
             },
         ),
         (
@@ -301,8 +310,8 @@ async def test_customer_assignment_and_reassignment(crm, test_user, admin_user):
             AppointmentUpdate,
             {
                 "title": "Visit",
-                "starts_at": datetime.now(timezone.utc),
-                "ends_at": datetime.now(timezone.utc) + timedelta(hours=1),
+                "starts_at": datetime.now(UTC),
+                "ends_at": datetime.now(UTC) + timedelta(hours=1),
             },
         ),
     ],
@@ -334,13 +343,13 @@ async def test_appointment_partial_interval_and_database_constraint(
     crm, test_user, db_session
 ):
     for patch in (
-        AppointmentUpdate(starts_at=datetime.now(timezone.utc) + timedelta(days=1)),
-        AppointmentUpdate(ends_at=datetime.now(timezone.utc) - timedelta(days=1)),
+        AppointmentUpdate(starts_at=datetime.now(UTC) + timedelta(days=1)),
+        AppointmentUpdate(ends_at=datetime.now(UTC) - timedelta(days=1)),
     ):
         with pytest.raises(HTTPException) as exc:
             await crm.services.appointment.update(crm.appointment.id, patch, test_user)
         assert exc.value.status_code == 422
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     updated = await crm.services.appointment.update(
         crm.appointment.id,
         AppointmentUpdate(
@@ -369,7 +378,7 @@ async def test_appointment_partial_interval_and_database_constraint(
 async def test_ticket_transition_matrix(crm, test_user, db_session, source, target):
     ticket = crm.ticket
     ticket.status = source
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     ticket.resolved_at = (
         now if source in (TicketStatus.RESOLVED, TicketStatus.CLOSED) else None
     )
@@ -524,17 +533,13 @@ async def test_filters_pagination_are_deterministic_and_scoped(
     ).total == 0
     assert (
         await crm.services.interaction.get_all(
-            InteractionFilters(
-                occurred_from=datetime.now(timezone.utc) + timedelta(days=1)
-            ),
+            InteractionFilters(occurred_from=datetime.now(UTC) + timedelta(days=1)),
             test_user,
         )
     ).total == 0
     assert (
         await crm.services.appointment.get_all(
-            AppointmentFilters(
-                starts_until=datetime.now(timezone.utc) - timedelta(days=1)
-            ),
+            AppointmentFilters(starts_until=datetime.now(UTC) - timedelta(days=1)),
             test_user,
         )
     ).total == 0
@@ -559,3 +564,26 @@ async def test_missing_records_and_storage_errors_are_not_duplicates(
         await crm.services.customer.create(
             CustomerCreate(name="Fail", customer_type="PERSON"), test_user
         )
+
+
+@pytest.mark.parametrize("literal", ["%", "_", "\\"])
+async def test_search_keeps_wildcards_literal_and_respects_customer_access(
+    crm, test_user, literal
+):
+    service = crm.services.customer
+    visible = await service.create(
+        CustomerCreate(name=f"Prefix{literal}Suffix", customer_type="COMPANY"),
+        test_user,
+    )
+    await service.create(
+        CustomerCreate(name="PrefixXSuffix", customer_type="COMPANY"), test_user
+    )
+    await service.create(
+        CustomerCreate(name=f"Hidden{literal}Suffix", customer_type="COMPANY"),
+        crm.outsider,
+    )
+
+    result = await service.get_all(CustomerFilters(search=literal, limit=1), test_user)
+
+    assert result.total == 1
+    assert [customer.id for customer in result.items] == [visible.id]

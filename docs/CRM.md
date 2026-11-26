@@ -2,20 +2,22 @@
 
 Se implementan modelos, esquemas, repositorios, servicios, migraciones y rutas HTTP del CRM. Las rutas y la autenticación existentes permanecen disponibles. La capa HTTP obtiene `actor` con `get_current_active_user` mediante la dependencia `ActiveUser` y llama a los servicios. Los repositorios y servicios comparten la sesión asíncrona de `get_async_db` a través de las dependencias de FastAPI.
 
-## Archivos
+## Modulos y archivos
 
-| Capa | Archivos |
+| Modulo | Responsabilidad |
 | --- | --- |
-| Modelos nuevos | `app/models/{customer,contact,service,interaction,appointment,ticket,ticket_comment}.py`, `crm_base.py`, `crm_enums.py` |
-| Esquemas nuevos | Los siete módulos equivalentes en `app/schemas/`, más `crm_base.py`; cada entidad tiene `Create`, `Update`, `Response` y `Filters` |
-| Repositorios nuevos | Los siete módulos equivalentes en `app/repositories/`, más `crm_repository.py` |
-| Servicios nuevos | `app/services/{customer,contact,service_catalog,interaction,appointment,ticket,ticket_comment}.py`, `crm_base.py` |
-| API | `app/api/dependencies.py`, siete routers en `app/api/routes/{customers,contacts,services,interactions,appointments,tickets,ticket_comments}.py`, registrados en `app/main.py` |
-| Migración | `migrations/versions/c7a1e4b92063_add_crm_core.py` |
-| Verificación | `test/unit/test_crm_schemas.py`, `test/integration/test_crm.py`, `test/integration/test_crm_routes.py`, `scripts/verify_crm_migration.py` |
-| Archivos adaptados | Registro de modelos, relaciones inversas en `User`, consulta de usuarios por UUID, conflicto al eliminar usuarios referenciados, fixtures y expectativas de pruebas, README y `.gitignore` |
+| `app/modules/customers/` | Clientes y su ciclo de vida |
+| `app/modules/contacts/` | Contactos vinculados a clientes |
+| `app/modules/catalog/` | Catalogo de servicios |
+| `app/modules/interactions/` | Historial de interacciones |
+| `app/modules/appointments/` | Citas |
+| `app/modules/tickets/` | Tickets y transiciones de estado |
+| `app/modules/ticket_comments/` | Comentarios asociados a tickets |
+| `app/shared/crm/` | Criterios, politicas y contratos comunes |
 
-`Service` es el modelo del catálogo; `ServiceCatalogService` implementa su lógica de negocio.
+Cada modulo mantiene DTO/casos de uso en `application/`, modelos/repositorios en `infrastructure/persistence/` y endpoints/esquemas en `presentation/http/`. `app/api/dependencies/` ensambla las dependencias y `app/main.py` monta sus routers.
+
+`Service` es el modelo del catalogo; `ServiceCatalogService` implementa sus reglas de aplicacion.
 
 ## Endpoints
 
@@ -91,9 +93,9 @@ Repetir el estado actual es idempotente. Resolver establece `resolved_at`; cerra
 Cada servicio recibe su repositorio y cada operación pública recibe el usuario autenticado:
 
 ```python
-from app.repositories.ticket import TicketRepository
-from app.schemas.ticket import TicketFilters, TicketUpdate
-from app.services.ticket import TicketService
+from app.modules.tickets.infrastructure.persistence.repositories.ticket import TicketRepository
+from app.modules.tickets.presentation.http.schemas.ticket import TicketFilters, TicketUpdate
+from app.modules.tickets.application.use_cases.ticket import TicketService
 
 service = TicketService(TicketRepository(db))
 page = await service.get_all(TicketFilters(status="OPEN", limit=20), actor)

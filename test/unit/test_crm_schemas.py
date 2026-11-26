@@ -4,13 +4,13 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.appointment import AppointmentCreate, AppointmentUpdate
-from app.schemas.contact import ContactUpdate
-from app.schemas.customer import CustomerCreate, CustomerFilters, CustomerUpdate
-from app.schemas.interaction import InteractionUpdate
-from app.schemas.service import ServiceUpdate
-from app.schemas.ticket import TicketCreate, TicketUpdate
-from app.schemas.ticket_comment import TicketCommentCreate, TicketCommentUpdate
+from app.modules.appointments.presentation.http.schemas.appointment import AppointmentCreate, AppointmentUpdate
+from app.modules.contacts.presentation.http.schemas.contact import ContactUpdate
+from app.modules.customers.presentation.http.schemas.customer import CustomerCreate, CustomerFilters, CustomerUpdate
+from app.modules.interactions.presentation.http.schemas.interaction import InteractionUpdate
+from app.modules.catalog.presentation.http.schemas.service import ServiceUpdate
+from app.modules.tickets.presentation.http.schemas.ticket import TicketCreate, TicketUpdate
+from app.modules.ticket_comments.presentation.http.schemas.ticket_comment import TicketCommentCreate, TicketCommentUpdate
 
 
 @pytest.mark.parametrize(

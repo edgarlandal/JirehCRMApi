@@ -98,4 +98,6 @@ python -m pytest scripts/security_probes.py -q
 
 ## CRM interno
 
+Consulta [la arquitectura del backend](docs/ARQUITECTURA.md) para responsabilidades, inyección de dependencias y pautas de extensión.
+
 El CRM incluye modelos, esquemas, repositorios, servicios, migraciones y endpoints autenticados para clientes, contactos, catálogo de servicios, interacciones, citas, tickets y comentarios. Las rutas existentes se conservan. Los nuevos endpoints están bajo `/api/v1` y se documentan en `/docs`. Véase [docs/CRM.md](docs/CRM.md) para rutas, permisos y comandos Docker de migración y pruebas.

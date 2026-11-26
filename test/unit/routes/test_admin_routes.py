@@ -4,7 +4,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.schemas.pagination import PaginationParams
-from app.schemas.user import UserAdminUpdate, UserCreate
+from app.modules.users.presentation.http.schemas.user import UserAdminUpdate, UserCreate
 
 
 async def test_create_user(route_client, route_context, user_payload):

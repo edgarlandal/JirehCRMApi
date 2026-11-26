@@ -1,0 +1,86 @@
+from collections.abc import Sequence
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.users.domain.entities.user import User
+from app.modules.users.domain.repositories.user_repository import UserRepository
+from app.modules.users.infrastructure.persistence.mappers.user_mapper import (
+    to_domain,
+    to_model,
+)
+from app.modules.users.infrastructure.persistence.models.user_model import (
+    UserModel,
+    UserRole as UserModelRole,
+)
+
+
+class SQLAlchemyUserRepository(UserRepository):
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+
+    async def create(self, user: User) -> User:
+        return await self._save(to_model(user))
+
+    async def update(self, user: User, values: dict[str, Any]) -> User:
+        model = await self._get_model_by_id(user.id)
+        if model is None:
+            return user
+        for key, value in values.items():
+            if key == "role" and value is not None:
+                value = UserModelRole(value.value)
+            setattr(model, key, value)
+        return await self._save(model)
+
+    async def delete(self, user: User) -> None:
+        model = await self._get_model_by_id(user.id)
+        if model is None:
+            return
+        try:
+            await self.db.delete(model)
+            await self.db.commit()
+        except SQLAlchemyError:
+            await self.db.rollback()
+            raise
+
+    async def get_by_email(self, email: str) -> User | None:
+        try:
+            result = await self.db.execute(select(UserModel).where(UserModel.email == email))
+            model = result.scalar_one_or_none()
+            return to_domain(model) if model else None
+        except SQLAlchemyError:
+            await self.db.rollback()
+            raise
+
+    async def get_by_id(self, user_id: UUID) -> User | None:
+        model = await self._get_model_by_id(user_id)
+        return to_domain(model) if model else None
+
+    async def get_all(self, skip: int, limit: int) -> tuple[Sequence[User], int]:
+        total = await self.db.scalar(select(func.count()).select_from(UserModel))
+        statement = select(UserModel).order_by(UserModel.created_at, UserModel.id).offset(skip).limit(limit)
+        result = await self.db.execute(statement)
+        return [to_domain(row) for row in result.scalars().all()], total or 0
+
+    async def _get_model_by_id(self, user_id: UUID | None) -> UserModel | None:
+        if user_id is None:
+            return None
+        try:
+            result = await self.db.execute(select(UserModel).where(UserModel.id == user_id))
+            return result.scalar_one_or_none()
+        except SQLAlchemyError:
+            await self.db.rollback()
+            raise
+
+    async def _save(self, model: UserModel) -> User:
+        try:
+            self.db.add(model)
+            await self.db.commit()
+            await self.db.refresh(model)
+            return to_domain(model)
+        except SQLAlchemyError:
+            await self.db.rollback()
+            raise

@@ -1,0 +1,90 @@
+"""Business behavior with injected storage doubles that expose no SQL session."""
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+from uuid import uuid4
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError
+
+from app.models.user import User, UserRole
+from app.modules.customers.presentation.http.schemas.customer import CustomerCreate
+from app.modules.tickets.presentation.http.schemas.ticket import TicketCreate
+from app.shared.crm.application.use_cases.crm_relations import CRMRelations
+from app.modules.customers.application.use_cases.customer import CustomerService
+from app.core.persistence_errors import integrity_conflict
+from app.modules.tickets.application.use_cases.ticket import TicketService
+
+
+def relations_with_readers(*, user: User) -> CRMRelations:
+    return CRMRelations(
+        customers=SimpleNamespace(get_by_id=AsyncMock(return_value=None)),
+        contacts=SimpleNamespace(get_by_id=AsyncMock(return_value=None)),
+        users=SimpleNamespace(get_by_id=AsyncMock(return_value=user)),
+        catalog=SimpleNamespace(get_by_id=AsyncMock(return_value=None)),
+    )
+
+
+async def test_employee_creates_customer_with_injected_storage():
+    actor = User(id=uuid4(), role=UserRole.USER, is_active=True)
+    repo = SimpleNamespace(create=AsyncMock(side_effect=lambda record: record))
+    service = CustomerService(repo, relations_with_readers(user=actor))
+
+    customer = await service.create(
+        CustomerCreate(name=" ACME ", customer_type="COMPANY", assigned_to_id=uuid4()),
+        actor,
+    )
+
+    assert customer.name == "ACME"
+    assert customer.assigned_to_id == actor.id
+    assert customer.created_by_id == actor.id
+    repo.create.assert_awaited_once_with(customer)
+
+
+async def test_inaccessible_customer_prevents_ticket_write():
+    actor = User(id=uuid4(), role=UserRole.USER, is_active=True)
+    repo = SimpleNamespace(create=AsyncMock())
+    relations = relations_with_readers(user=actor)
+    service = TicketService(repo, relations)
+    customer_id = uuid4()
+
+    with pytest.raises(HTTPException) as error:
+        await service.create(
+            TicketCreate(
+                customer_id=customer_id, subject="Support", description="Offline"
+            ),
+            actor,
+        )
+
+    assert error.value.status_code == 404
+    relations.customers.get_by_id.assert_awaited_once_with(
+        customer_id, owner_id=actor.id
+    )
+    repo.create.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "driver_attribute, code",
+    [("sqlstate", "23503"), ("sqlite_errorname", "SQLITE_CONSTRAINT_FOREIGNKEY")],
+)
+def test_foreign_key_conflict_has_same_response_across_drivers(driver_attribute, code):
+    original = RuntimeError("referenced record")
+    setattr(original, driver_attribute, code)
+    storage_error = IntegrityError("statement", {}, original)
+
+    with pytest.raises(HTTPException) as error:
+        integrity_conflict(storage_error)
+
+    assert error.value.status_code == 409
+    assert error.value.detail == "A referenced record changed or is still in use"
+    assert error.value.__cause__ is storage_error
+
+
+def test_unknown_integrity_failure_is_not_reported_as_business_conflict():
+    storage_error = IntegrityError("statement", {}, RuntimeError("unknown failure"))
+
+    with pytest.raises(IntegrityError) as error:
+        integrity_conflict(storage_error)
+
+    assert error.value is storage_error
