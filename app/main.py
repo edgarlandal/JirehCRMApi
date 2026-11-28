@@ -19,6 +19,7 @@ from app.core.rate_limit import limiter
 from app.modules.appointments.presentation.http.routes.appointments import (
     router as appointments_router,
 )
+from app.modules.auth.presentation.http.routes.auth import router as auth_router
 from app.modules.catalog.presentation.http.routes.services import (
     router as catalog_router,
 )
@@ -37,7 +38,7 @@ from app.modules.ticket_comments.presentation.http.routes.ticket_comments import
 from app.modules.tickets.presentation.http.routes.tickets import (
     router as tickets_router,
 )
-from app.modules.users.presentation.http.routes import admin, auth
+from app.modules.users.presentation.http.routes import admin
 from app.modules.users.presentation.http.routes.users import router as users_router
 
 
@@ -76,7 +77,7 @@ def create_app():
     api_router = APIRouter(prefix="/api/v1")
 
     api_router.include_router(healthy.router)
-    api_router.include_router(auth.router)
+    api_router.include_router(auth_router)
     api_router.include_router(admin.router)
     api_router.include_router(users_router)
     api_router.include_router(customers_router)

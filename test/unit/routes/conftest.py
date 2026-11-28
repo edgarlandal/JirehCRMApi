@@ -13,7 +13,7 @@ from app.api.dependencies import (
     get_async_db, get_current_user, get_user_service, oauth_scheme,
 )
 from app.main import create_app
-from app.models.user import UserRole
+from app.modules.users.infrastructure.persistence.models.user_model import UserRole
 from app.modules.users.application.use_cases.legacy_user_service import UserService
 
 

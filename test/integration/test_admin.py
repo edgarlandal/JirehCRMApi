@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import select
 
 from app.core.security import verify_password
-from app.models.user import User, UserRole
+from app.modules.users.infrastructure.persistence.models.user_model import User, UserRole
 
 
 @pytest.fixture

@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import HTTPException, status
 
-from app.models.user import User, UserRole
+from app.modules.users.infrastructure.persistence.models.user_model import User, UserRole
 
 
 def customer_owner_scope(actor: User, *, catalog: bool = False) -> UUID | None:

@@ -1,4 +1,4 @@
-from . import admin, auth, users
+from . import admin, users
 from .users import router
 
-__all__ = ["admin", "auth", "router", "users"]
+__all__ = ["admin", "router", "users"]

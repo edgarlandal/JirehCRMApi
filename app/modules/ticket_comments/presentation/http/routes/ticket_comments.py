@@ -3,7 +3,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.dependencies import ActiveUser, get_ticket_comment_service
+from app.api.dependencies import get_ticket_comment_service
+from app.modules.auth.presentation.http.dependencies import ActiveUser
 from app.schemas.pagination import PaginateResponse
 from app.modules.ticket_comments.presentation.http.schemas.ticket_comment import (
     TicketCommentCreate,

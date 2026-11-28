@@ -7,7 +7,6 @@ from app.api.dependencies.repositories import (
     get_contact_repository,
     get_customer_repository,
     get_interaction_repository,
-    get_refresh_token_repository,
     get_service_repository,
     get_ticket_comment_repository,
     get_ticket_repository,
@@ -17,13 +16,11 @@ from app.modules.appointments.infrastructure.persistence.repositories.appointmen
 from app.modules.contacts.infrastructure.persistence.repositories.contact import ContactRepository
 from app.modules.customers.infrastructure.persistence.repositories.customer import CustomerRepository
 from app.modules.interactions.infrastructure.persistence.repositories.interaction import InteractionRepository
-from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_refresh_token_repository import RefreshTokenRepository
 from app.modules.catalog.infrastructure.persistence.repositories.service import ServiceRepository
 from app.modules.tickets.infrastructure.persistence.repositories.ticket import TicketRepository
 from app.modules.ticket_comments.infrastructure.persistence.repositories.ticket_comment import TicketCommentRepository
 from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_legacy_user_repository import UserRepository
 from app.modules.appointments.application.use_cases.appointment import AppointmentService
-from app.modules.users.application.use_cases.authenticate import AuthService
 from app.modules.contacts.application.use_cases.contact import ContactService
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
 from app.modules.customers.application.use_cases.customer import CustomerService
@@ -38,15 +35,6 @@ def get_user_service(
     repo: Annotated[UserRepository, Depends(get_user_repository)],
 ) -> UserService:
     return UserService(repo)
-
-
-def get_auth_service(
-    repo: Annotated[UserRepository, Depends(get_user_repository)],
-    refresh_repo: Annotated[
-        RefreshTokenRepository, Depends(get_refresh_token_repository)
-    ],
-):
-    return AuthService(user_repo=repo, refresh_repo=refresh_repo)
 
 
 def get_crm_relations(

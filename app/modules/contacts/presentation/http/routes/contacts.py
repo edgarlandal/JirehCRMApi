@@ -3,7 +3,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.dependencies import ActiveUser, get_contact_service
+from app.api.dependencies import get_contact_service
+from app.modules.auth.presentation.http.dependencies import ActiveUser
+from app.modules.contacts.application.use_cases.contact import ContactService
 from app.modules.contacts.presentation.http.schemas.contact import (
     ContactCreate,
     ContactFilters,
@@ -11,7 +13,6 @@ from app.modules.contacts.presentation.http.schemas.contact import (
     ContactUpdate,
 )
 from app.schemas.pagination import PaginateResponse
-from app.modules.contacts.application.use_cases.contact import ContactService
 
 router = APIRouter(prefix="/contacts", tags=["Contact"])
 ContactDependency = Annotated[ContactService, Depends(get_contact_service)]

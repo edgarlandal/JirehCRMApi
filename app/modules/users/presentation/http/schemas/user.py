@@ -5,7 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
-from app.models.user import UserRole
+from app.modules.users.infrastructure.persistence.models.user_model import UserRole
 
 
 class UserBase(BaseModel):

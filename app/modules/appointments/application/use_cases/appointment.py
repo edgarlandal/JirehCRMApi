@@ -3,13 +3,15 @@ from uuid import UUID
 from fastapi import HTTPException
 
 from app.core.datetime_utils import normalize_utc
-from app.modules.appointments.infrastructure.persistence.models.appointment import Appointment
-from app.models.user import User
 from app.modules.appointments.application.dto.appointment import (
     AppointmentCreate,
     AppointmentResponse,
     AppointmentUpdate,
 )
+from app.modules.appointments.infrastructure.persistence.models.appointment import (
+    Appointment,
+)
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.shared.crm.application.ports.crm_store import CRMStore
 from app.shared.crm.application.use_cases.crm_base import CRMService
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations

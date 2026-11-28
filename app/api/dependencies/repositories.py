@@ -4,30 +4,36 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_db
-from app.modules.appointments.infrastructure.persistence.repositories.appointment import AppointmentRepository
-from app.modules.contacts.infrastructure.persistence.repositories.contact import ContactRepository
-from app.modules.customers.infrastructure.persistence.repositories.customer import CustomerRepository
-from app.modules.interactions.infrastructure.persistence.repositories.interaction import InteractionRepository
-from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_refresh_token_repository import RefreshTokenRepository
-from app.modules.catalog.infrastructure.persistence.repositories.service import ServiceRepository
-from app.modules.tickets.infrastructure.persistence.repositories.ticket import TicketRepository
-from app.modules.ticket_comments.infrastructure.persistence.repositories.ticket_comment import TicketCommentRepository
-from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_legacy_user_repository import UserRepository
+from app.modules.appointments.infrastructure.persistence.repositories.appointment import (
+    AppointmentRepository,
+)
+from app.modules.catalog.infrastructure.persistence.repositories.service import (
+    ServiceRepository,
+)
+from app.modules.contacts.infrastructure.persistence.repositories.contact import (
+    ContactRepository,
+)
+from app.modules.customers.infrastructure.persistence.repositories.customer import (
+    CustomerRepository,
+)
+from app.modules.interactions.infrastructure.persistence.repositories.interaction import (
+    InteractionRepository,
+)
+from app.modules.ticket_comments.infrastructure.persistence.repositories.ticket_comment import (
+    TicketCommentRepository,
+)
+from app.modules.tickets.infrastructure.persistence.repositories.ticket import (
+    TicketRepository,
+)
+from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_legacy_user_repository import (
+    UserRepository,
+)
 
 
 def get_user_repository(
     db: Annotated[AsyncSession, Depends(get_async_db)],
 ) -> UserRepository:
     return UserRepository(db=db)
-
-
-def get_refresh_token_repository(
-    db: Annotated[
-        AsyncSession,
-        Depends(get_async_db),
-    ],
-) -> RefreshTokenRepository:
-    return RefreshTokenRepository(db=db)
 
 
 def get_customer_repository(

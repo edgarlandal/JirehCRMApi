@@ -3,7 +3,15 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import create_engine, pool
 
-import app.models  # noqa: F401 -- register every model in Base.metadata
+from app.modules.appointments.infrastructure.persistence.models.appointment import Appointment  # noqa: F401
+from app.modules.catalog.infrastructure.persistence.models.service import Service  # noqa: F401
+from app.modules.contacts.infrastructure.persistence.models.contact import Contact  # noqa: F401
+from app.modules.customers.infrastructure.persistence.models.customer import Customer  # noqa: F401
+from app.modules.interactions.infrastructure.persistence.models.interaction import Interaction  # noqa: F401
+from app.modules.tickets.infrastructure.persistence.models.ticket import Ticket  # noqa: F401
+from app.modules.ticket_comments.infrastructure.persistence.models.ticket_comment import TicketComment  # noqa: F401
+from app.modules.auth.infrastructure.persistence.models.refresh_token_model import RefreshToken  # noqa: F401
+from app.modules.users.infrastructure.persistence.models.user_model import User  # noqa: F401
 from app.core.config import settings
 from app.core.database import Base
 

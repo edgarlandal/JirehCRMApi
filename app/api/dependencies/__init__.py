@@ -31,9 +31,6 @@ from app.api.dependencies.repositories import (
     get_interaction_repository as get_interaction_repository,
 )
 from app.api.dependencies.repositories import (
-    get_refresh_token_repository as get_refresh_token_repository,
-)
-from app.api.dependencies.repositories import (
     get_service_repository as get_service_repository,
 )
 from app.api.dependencies.repositories import (
@@ -47,9 +44,6 @@ from app.api.dependencies.repositories import (
 )
 from app.api.dependencies.services import (
     get_appointment_service as get_appointment_service,
-)
-from app.api.dependencies.services import (
-    get_auth_service as get_auth_service,
 )
 from app.api.dependencies.services import (
     get_contact_service as get_contact_service,
@@ -74,5 +68,11 @@ from app.api.dependencies.services import (
 )
 from app.api.dependencies.services import (
     get_user_service as get_user_service,
+)
+from app.modules.auth.presentation.http.dependencies import (
+    get_auth_service as get_auth_service,
+)
+from app.modules.auth.presentation.http.dependencies import (
+    get_refresh_token_repository as get_refresh_token_repository,
 )
 from app.core.database import get_async_db as get_async_db

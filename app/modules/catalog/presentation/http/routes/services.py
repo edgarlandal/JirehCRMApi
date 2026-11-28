@@ -3,15 +3,18 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.dependencies import ActiveUser, get_service_catalog_service
-from app.schemas.pagination import PaginateResponse
+from app.api.dependencies import get_service_catalog_service
+from app.modules.auth.presentation.http.dependencies import ActiveUser
+from app.modules.catalog.application.use_cases.service_catalog import (
+    ServiceCatalogService,
+)
 from app.modules.catalog.presentation.http.schemas.service import (
     ServiceCreate,
     ServiceFilters,
     ServiceResponse,
     ServiceUpdate,
 )
-from app.modules.catalog.application.use_cases.service_catalog import ServiceCatalogService
+from app.schemas.pagination import PaginateResponse
 
 router = APIRouter(prefix="/services", tags=["Service catalog"])
 ServiceDependency = Annotated[

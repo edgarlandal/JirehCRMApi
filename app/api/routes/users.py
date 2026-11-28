@@ -4,8 +4,11 @@ from fastapi import APIRouter, Depends, Response, status
 from loguru import logger
 
 from app.api.dependencies import get_user_service, require_role
-from app.models.user import User, UserRole
 from app.modules.users.application.use_cases.legacy_user_service import UserService
+from app.modules.users.infrastructure.persistence.models.user_model import (
+    User,
+    UserRole,
+)
 from app.modules.users.presentation.http.schemas.user import (
     UserCreate,
     UserProfileUpdate,

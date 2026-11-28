@@ -12,7 +12,7 @@ from app.modules.customers.infrastructure.persistence.models.customer import Cus
 from app.modules.interactions.infrastructure.persistence.models.interaction import Interaction
 from app.modules.catalog.infrastructure.persistence.models.service import Service
 from app.modules.tickets.infrastructure.persistence.models.ticket import Ticket
-from app.models.user import User
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.shared.crm.application.ports.crm_store import RecordReader, ScopedRecordReader
 from app.shared.crm.application.use_cases.crm_access import customer_owner_scope
 

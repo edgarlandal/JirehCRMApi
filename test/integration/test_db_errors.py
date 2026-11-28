@@ -1,6 +1,6 @@
 import pytest
 from sqlalchemy.exc import IntegrityError
-from app.models.user import User
+from app.modules.users.infrastructure.persistence.models.user_model import User
 
 
 async def test_pydantic_validation_invalid_email(client):

@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from app.modules.interactions.infrastructure.persistence.models.interaction import Interaction
-from app.models.user import User
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.modules.interactions.application.dto.interaction import (
     InteractionCreate,
     InteractionResponse,

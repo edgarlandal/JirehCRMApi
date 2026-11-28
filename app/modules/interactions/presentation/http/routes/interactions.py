@@ -3,7 +3,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.dependencies import ActiveUser, get_interaction_service
+from app.api.dependencies import get_interaction_service
+from app.modules.auth.presentation.http.dependencies import ActiveUser
 from app.modules.interactions.presentation.http.schemas.interaction import (
     InteractionCreate,
     InteractionFilters,
