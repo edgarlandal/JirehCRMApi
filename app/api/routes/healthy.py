@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_async_db
+from app.core.database import get_async_db
 
 router = APIRouter(tags=["Health"])
 

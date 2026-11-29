@@ -1,0 +1,30 @@
+from typing import Annotated
+
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_async_db
+from app.modules.catalog.infrastructure.persistence.repositories.service import (
+    ServiceRepository,
+)
+from app.modules.contacts.infrastructure.persistence.repositories.contact import (
+    ContactRepository,
+)
+from app.modules.customers.infrastructure.persistence.repositories.customer import (
+    CustomerRepository,
+)
+from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_legacy_user_repository import (
+    UserRepository,
+)
+from app.shared.crm.application.use_cases.crm_relations import CRMRelations
+
+
+def get_crm_relations(
+    db: Annotated[AsyncSession, Depends(get_async_db)],
+) -> CRMRelations:
+    return CRMRelations(
+        customers=CustomerRepository(db=db),
+        contacts=ContactRepository(db=db),
+        users=UserRepository(db=db),
+        catalog=ServiceRepository(db=db),
+    )

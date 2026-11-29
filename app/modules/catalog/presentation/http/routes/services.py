@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.dependencies import get_service_catalog_service
+from app.modules.catalog.presentation.http.dependencies import get_service_catalog_service
 from app.modules.auth.presentation.http.dependencies import ActiveUser
 from app.modules.catalog.application.use_cases.service_catalog import (
     ServiceCatalogService,

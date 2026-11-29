@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.dependencies import get_appointment_service
+from app.modules.appointments.presentation.http.dependencies import get_appointment_service
 from app.modules.auth.presentation.http.dependencies import ActiveUser
 from app.modules.appointments.application.use_cases.appointment import (
     AppointmentService,

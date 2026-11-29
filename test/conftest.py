@@ -22,8 +22,7 @@ for key, value in {
 }.items():
     os.environ[key] = value
 
-from app.api.dependencies import get_async_db
-from app.core.database import Base
+from app.core.database import Base, get_async_db
 from app.core.security import create_access_token, hash_password
 from app.main import create_app
 from app.modules.users.infrastructure.persistence.models.user_model import User, UserRole
