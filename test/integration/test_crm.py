@@ -19,7 +19,7 @@ from app.modules.interactions.infrastructure.persistence.models.interaction impo
 from app.modules.catalog.infrastructure.persistence.models.service import Service
 from app.modules.tickets.infrastructure.persistence.models.ticket import Ticket
 from app.modules.ticket_comments.infrastructure.persistence.models.ticket_comment import TicketComment
-from app.models.user import User, UserRole
+from app.modules.users.infrastructure.persistence.models.user_model import User, UserRole
 from app.modules.appointments.infrastructure.persistence.repositories.appointment import AppointmentRepository
 from app.modules.contacts.infrastructure.persistence.repositories.contact import ContactRepository
 from app.modules.customers.infrastructure.persistence.repositories.customer import CustomerRepository

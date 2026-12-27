@@ -4,8 +4,8 @@ from fastapi import HTTPException, status
 from loguru import logger
 from sqlalchemy.exc import IntegrityError
 
-from app.core.security import hash_password
-from app.models.user import User, UserRole
+from app.modules.users.infrastructure.services.argon2_password_hasher import hash_password
+from app.modules.users.infrastructure.persistence.models.user_model import User, UserRole
 from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_legacy_user_repository import UserRepository
 from app.schemas.pagination import PaginateResponse, PaginationParams
 from app.modules.users.presentation.http.schemas.user import UserAdminUpdate, UserCreate, UserProfileUpdate, UserReponse

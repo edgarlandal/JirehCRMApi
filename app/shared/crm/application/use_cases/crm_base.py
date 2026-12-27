@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
-from app.models.user import User
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.shared.crm.application.queries import CRMFilters
 from app.shared.crm.application.dto.crm_base import CRMResponse
 from app.schemas.pagination import PaginateResponse

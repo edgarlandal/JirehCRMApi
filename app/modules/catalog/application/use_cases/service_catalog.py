@@ -1,8 +1,12 @@
 from uuid import UUID
 
+from app.modules.catalog.application.dto.service import (
+    ServiceCreate,
+    ServiceResponse,
+    ServiceUpdate,
+)
 from app.modules.catalog.infrastructure.persistence.models.service import Service
-from app.models.user import User
-from app.modules.catalog.application.dto.service import ServiceCreate, ServiceResponse, ServiceUpdate
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.shared.crm.application.use_cases.crm_base import CRMService
 
 

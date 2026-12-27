@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from app.modules.ticket_comments.infrastructure.persistence.models.ticket_comment import TicketComment
-from app.models.user import User
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.modules.ticket_comments.application.dto.ticket_comment import (
     TicketCommentCreate,
     TicketCommentFilters,

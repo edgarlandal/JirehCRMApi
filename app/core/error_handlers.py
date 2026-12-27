@@ -6,13 +6,6 @@ from fastapi.responses import JSONResponse
 from loguru import logger
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.core.exceptions import (
-    AuthenticationError,
-    AuthorizationError,
-    DataBaseOperationError,
-    ResourceNotFoundError,
-)
-
 
 def register_exception_handler(app: FastAPI) -> None:
 
@@ -33,34 +26,8 @@ def register_exception_handler(app: FastAPI) -> None:
             content={"error": "Validation Error", "details": errors},
         )
 
-    # 2. Authentication Errors
-    @app.exception_handler(AuthenticationError)
-    async def auth_exception_handler(request: Request, exc: AuthenticationError):
-        return JSONResponse(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            content={"error": "Faild Authentication", "message": exc.message},
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    # 3. Authorization Errors
-    @app.exception_handler(AuthorizationError)
-    async def forbidden_exception_handler(request: Request, exc: AuthorizationError):
-        return JSONResponse(
-            status_code=status.HTTP_403_FORBIDDEN,
-            content={"error": "Denieded Access", "message": exc.message},
-        )
-
-    # 4. Resource Not Found
-    @app.exception_handler(ResourceNotFoundError)
-    async def not_found_exption_handler(request: Request, exc: ResourceNotFoundError):
-        return JSONResponse(
-            status_code=status.HTTP_404_NOT_FOUND,
-            content={"error": "Not found resource", "message": exc.message},
-        )
-
-    # 5. Database Errors (SQLAlchemyError)
+    # Database errors
     @app.exception_handler(SQLAlchemyError)
-    @app.exception_handler(DataBaseOperationError)
     async def database_exception_handler(request: Request, exc: Exception):
         logger.error(
             "database_error", event="error.database", exception_type=type(exc).__name__
@@ -75,7 +42,7 @@ def register_exception_handler(app: FastAPI) -> None:
             },
         )
 
-    # 6. Unexpected / Unhandled Errors (500 Internal Server Error)
+    # Unexpected / unhandled errors (500 Internal Server Error)
     @app.exception_handler(Exception)
     async def unexpected_exception_handler(request: Request, exc: Exception):
         traceback.print_exception(

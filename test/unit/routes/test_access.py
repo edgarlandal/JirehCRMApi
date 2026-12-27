@@ -1,6 +1,6 @@
 import pytest
 
-from app.models.user import UserRole
+from app.modules.users.infrastructure.persistence.models.user_model import UserRole
 from app.schemas.pagination import PaginationParams
 
 

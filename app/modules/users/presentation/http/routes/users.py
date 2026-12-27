@@ -2,9 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
-from app.api.dependencies.authentication import ActiveUser, require_role
-from app.models.user import User as UserModel
-from app.models.user import UserRole as UserModelRole
+from app.modules.auth.presentation.http.dependencies import ActiveUser, require_role
 from app.modules.users.application.dto.user_dto import CreateUser, UpdateUser
 from app.modules.users.application.use_cases.create_user import CreateUserUseCase
 from app.modules.users.application.use_cases.delete_user import DeleteUserUseCase
@@ -12,6 +10,12 @@ from app.modules.users.application.use_cases.get_user import GetUserUseCase
 from app.modules.users.application.use_cases.update_user import UpdateUserUseCase
 from app.modules.users.domain.exceptions import DuplicateUserEmail, UserNotFound
 from app.modules.users.domain.repositories.user_repository import UserRepository
+from app.modules.users.infrastructure.persistence.models.user_model import (
+    User as UserModel,
+)
+from app.modules.users.infrastructure.persistence.models.user_model import (
+    UserRole as UserModelRole,
+)
 from app.modules.users.presentation.http.dependencies import (
     get_create_user_use_case,
     get_user_repository,

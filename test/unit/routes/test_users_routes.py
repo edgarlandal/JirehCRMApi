@@ -3,7 +3,7 @@
 import pytest
 from fastapi import HTTPException
 
-from app.models.user import UserRole
+from app.modules.users.infrastructure.persistence.models.user_model import UserRole
 from app.modules.users.presentation.http.schemas.user import UserCreate, UserProfileUpdate
 
 

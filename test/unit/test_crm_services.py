@@ -8,7 +8,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
-from app.models.user import User, UserRole
+from app.modules.users.infrastructure.persistence.models.user_model import User, UserRole
 from app.modules.customers.presentation.http.schemas.customer import CustomerCreate
 from app.modules.tickets.presentation.http.schemas.ticket import TicketCreate
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations

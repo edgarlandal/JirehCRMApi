@@ -1,3 +1,3 @@
-from . import auth, user
+from . import user
 
-__all__ = ["auth", "user"]
+__all__ = ["user"]
