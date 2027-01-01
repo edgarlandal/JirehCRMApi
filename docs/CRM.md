@@ -51,7 +51,7 @@ Los filtros de los esquemas `Filters` se reciben como query parameters, no como 
 - `Contact` pertenece a un cliente y puede referenciarse desde interacciones, citas y tickets.
 - `Service` puede asociarse con muchos tickets. `Ticket` tiene muchos `TicketComment`.
 - Creadores, autores y responsables referencian al usuario existente. Todas las relaciones usan `back_populates`; las referencias múltiples a usuarios declaran `foreign_keys`.
-- Todas las claves foráneas nuevas usan `ON DELETE RESTRICT`. El ORM usa `passive_deletes="all"`, sin cascadas de eliminación. El borrado físico de registros referenciados falla, incluso con relaciones cargadas. El usuario puede desactivarse mediante la administración existente; intentar borrar un usuario con historial debería devolver 409, pero actualmente devuelve 500 ([problema 1](ESTADO_ACTUAL.md#prioridad-alta)).
+- Todas las claves foráneas nuevas usan `ON DELETE RESTRICT`. El ORM usa `passive_deletes="all"`, sin cascadas de eliminación. El borrado físico de registros referenciados falla, incluso con relaciones cargadas. El usuario puede desactivarse mediante la administración existente; borrar un usuario con historial devuelve 409. Sin historial, se elimina junto con sus sesiones: `refresh_token` es la única tabla con `ON DELETE CASCADE`.
 - Los clientes se archivan con `status=INACTIVE`; servicios y contactos con `is_active=False`. No se ofrecen métodos de eliminación del historial. Se pueden reactivar mediante actualización.
 - Un cliente archivado conserva consultas y modificaciones de recursos existentes, incluidos nuevos comentarios sobre tickets existentes. Para crear contactos, interacciones, citas o tickets nuevos se debe reactivar al cliente.
 - `customer_id` y `ticket_id` son inmutables en las actualizaciones: no se trasladan contactos ni historial a otro cliente/ticket. Se valida la pertenencia del contacto tanto al crear como al actualizar.
@@ -114,7 +114,7 @@ Las respuestas contienen campos escalares y UUID, sin colecciones anidadas. No r
 
 ## Migraciones
 
-La revisión nueva parte de `9f2a3c6d8e41`; el único head es `c7a1e4b92063`. Se generó con autogenerate contra PostgreSQL 16 y se revisó manualmente. Añade siete tablas y seis enums propios `crm_*`; no altera `users`, `refresh_token` ni `user_role_enum`. El downgrade elimina solo los objetos del CRM, en orden inverso de dependencias. Los tipos se crean explícitamente con `checkfirst=True`, y las columnas usan `create_type=False` para evitar creación duplicada.
+La revisión nueva parte de `9f2a3c6d8e41`; su identificador es `c7a1e4b92063`. Se generó con autogenerate contra PostgreSQL 16 y se revisó manualmente. Añade siete tablas y seis enums propios `crm_*`; no altera `users`, `refresh_token` ni `user_role_enum`. El downgrade elimina solo los objetos del CRM, en orden inverso de dependencias. Los tipos se crean explícitamente con `checkfirst=True`, y las columnas usan `create_type=False` para evitar creación duplicada.
 
 Desde PowerShell, en la raíz del repositorio:
 

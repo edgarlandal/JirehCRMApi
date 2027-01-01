@@ -3,10 +3,11 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.users.domain.entities.user import User
+from app.modules.users.domain.exceptions import UserHasHistory
 from app.modules.users.domain.repositories.user_repository import UserRepository
 from app.modules.users.infrastructure.persistence.mappers.user_mapper import (
     to_domain,
@@ -44,6 +45,12 @@ class SQLAlchemyUserRepository(UserRepository):
         try:
             await self.db.delete(model)
             await self.db.commit()
+        except IntegrityError as exc:
+            # Al borrar solo puede fallar una clave foránea RESTRICT del historial.
+            await self.db.rollback()
+            raise UserHasHistory(
+                "User has CRM history and can only be deactivated"
+            ) from exc
         except SQLAlchemyError:
             await self.db.rollback()
             raise

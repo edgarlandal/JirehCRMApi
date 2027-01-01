@@ -12,3 +12,7 @@ class UserNotFound(UserDomainError):
 
 class DuplicateUserEmail(UserDomainError):
     pass
+
+
+class UserHasHistory(UserDomainError):
+    pass

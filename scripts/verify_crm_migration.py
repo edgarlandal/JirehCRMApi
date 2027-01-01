@@ -1,4 +1,4 @@
-"""Verify CRM migrations and business tests in a disposable PostgreSQL database.
+"""Verify migrations and integration tests in a disposable PostgreSQL database.
 
 Run from the repository root: python -m scripts.verify_crm_migration
 Uses the configured PostgreSQL server/user, but never migrates the app database.
@@ -18,7 +18,7 @@ from sqlalchemy import create_engine, inspect, text
 from app.core.config import settings
 
 INITIAL = "9f2a3c6d8e41"
-CRM_HEAD = "c7a1e4b92063"
+HEAD = "e5b8d3f17a29"
 CRM_ENUMS = {
     "crm_customer_type_enum",
     "crm_customer_status_enum",
@@ -55,7 +55,7 @@ def verify() -> None:
         created = True
         settings.DB_NAME = database_name
         config = Config("alembic.ini")
-        assert ScriptDirectory.from_config(config).get_heads() == [CRM_HEAD]
+        assert ScriptDirectory.from_config(config).get_heads() == [HEAD]
         command.upgrade(config, INITIAL)
         test_engine = create_engine(
             settings.migration_database_url, hide_parameters=True
@@ -133,16 +133,14 @@ def verify() -> None:
                 sys.executable,
                 "-m",
                 "pytest",
-                "test/integration/test_auth.py",
-                "test/integration/test_crm.py",
-                "test/integration/test_crm_routes.py",
+                "test/integration",
                 "-q",
             ],
             env=env,
             check=True,
         )
         print(
-            "PostgreSQL verified: upgrade/downgrade/upgrade, enums, constraints, preserved auth data, and CRM tests."
+            "PostgreSQL verified: upgrade/downgrade/upgrade, enums, constraints, preserved auth data, and integration tests."
         )
     finally:
         settings.DB_NAME = original_database

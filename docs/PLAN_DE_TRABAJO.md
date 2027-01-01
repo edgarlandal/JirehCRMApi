@@ -34,7 +34,7 @@ En los siete módulos CRM, además, los schemas HTTP solo reexportan los DTO y u
 | Atomicidad | Parcial | El login guarda en varios commits separados |
 | Concurrencia | Parcial | Dos ediciones simultáneas de un ticket pueden pisarse |
 | Registro de operaciones sensibles | Parcial | Administración registra; el CRM no registra reasignaciones ni archivados |
-| Pruebas | Parcial | Suite en verde desde la etapa 1; usuarios y administración sin ejecutar contra PostgreSQL |
+| Pruebas | Parcial | Suite en verde desde la etapa 1; integración verificada también en PostgreSQL |
 
 ## Forma de trabajo
 
@@ -121,7 +121,7 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 
 - **Objetivo:** corregir los defectos conocidos. Cada paso incluye la prueba que reproduce el fallo.
 - **Rama:** `etapa-02-seguridad-e-integridad`
-- **Antes de empezar:** el paso 2.4 requiere la decisión A, e incluye una migración; el 2.9, la decisión B.
+- **Antes de empezar:** el paso 2.4 incluye una migración; el 2.9 requiere la decisión B.
 
 - [x] **Paso 2.1.** Responder con JSON ante errores inesperados y quitar `print` y trazas fuera del log.
   - Commit: `fix(core): responder JSON ante errores inesperados`
@@ -132,7 +132,7 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 - [x] **Paso 2.3.** Hacer atómica la rotación del refresh token.
   - Commit: `fix(auth): impedir la doble rotación del refresh token`
   - Terminado cuando: de dos renovaciones simultáneas solo una tiene éxito.
-- [ ] **Paso 2.4.** Permitir borrar usuarios con sesiones y rechazar a los que tienen historial.
+- [x] **Paso 2.4.** Permitir borrar usuarios con sesiones y rechazar a los que tienen historial.
   - Commit: `fix(users): corregir el borrado de usuarios`
   - Terminado cuando: devuelve 204 sin historial y 409 con historial.
 - [ ] **Paso 2.5.** Confiar solo en el proxy propio, en la aplicación y Uvicorn. La parte de Nginx queda para la etapa 13.
@@ -439,7 +439,7 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 | Orden | Pantalla | Rutas bajo `/api/v1` | Estado |
 | --- | --- | --- | --- |
 | 1 | Login y sesión | `/auth/login`, `/auth/refresh`, `/auth/logout` | Integrar |
-| 2 | Registro y perfil | `/auth/register`, `/users/me` | Integrar. **Eliminar cuenta: esperar a 2.4** |
+| 2 | Registro y perfil | `/auth/register`, `/users/me` | Integrar. Eliminar cuenta: tratar el 409 |
 | 3 | Catálogo de servicios | `/services` | Integrar |
 | 4 | Clientes: lista, ficha y formulario | `/customers` | Integrar |
 | 5 | Contactos, dentro de la ficha | `/contacts?customer_id=` | Integrar |
@@ -447,7 +447,7 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 | 7 | Agenda y citas | `/appointments?starts_from=&starts_until=` | Integrar. Selector de responsable: véase carencias |
 | 8 | Tickets: lista, detalle y estado | `/tickets` | Integrar. Selector de responsable: véase carencias |
 | 9 | Comentarios del ticket | `/ticket-comments?ticket_id=` | Integrar |
-| 10 | Administración de usuarios | `/admin` | Integrar. **Borrar: esperar a 2.4** |
+| 10 | Administración de usuarios | `/admin` | Integrar. Borrar: tratar el 409 y ofrecer desactivar |
 
 «Integrar» significa que las pruebas de integración de esa parte pasan con SQLite. Falta comprobarlo desde un navegador y contra PostgreSQL.
 
@@ -514,7 +514,7 @@ Repetir al terminar cada módulo:
 
 ## Decisiones pendientes
 
-- **A. Borrado de usuarios (bloquea 2.4).** Recomiendo eliminar sus sesiones junto con la cuenta mediante `ON DELETE CASCADE` solo en `refresh_token`, y responder 409 si tiene historial CRM, ofreciendo desactivarla. Requiere una migración.
+- **A. Borrado de usuarios.** Resuelta: se elimina la cuenta con sus sesiones; con historial CRM responde 409 y solo puede desactivarse.
 - **B. Administradores (bloquea 2.9).** Recomiendo impedir que el sistema se quede sin ningún administrador activo.
 - **C. Carencias del front (bloquea la etapa 4).** Recomiendo resolver las 1 y 2 en la etapa 4, antes de migrar módulos.
 - **D. Herramientas (bloquea 1.4).** Aprobar Ruff como dependencia de desarrollo. La integración continua se decidirá al retomar la etapa 13.

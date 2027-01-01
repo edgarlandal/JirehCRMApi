@@ -1,13 +1,13 @@
 # Estado actual del proyecto
 
-Actualizado el 31 de diciembre de 2026, tras el paso 2.3 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
+Actualizado el 31 de diciembre de 2026, tras el paso 2.4 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
 
 ## Resumen
 
 - La API está completa para su alcance actual: autenticación, usuarios, administración y siete recursos CRM (27 rutas, 46 operaciones). `docs/openapi.json` coincide con el código.
 - La migración a módulos está casi terminada. Queda código legacy de usuarios y la capa de aplicación del CRM sigue acoplada a FastAPI y SQLAlchemy.
-- **La suite está en verde: 269 pruebas pasan.**
-- **No está lista para producción.** Hay dos defectos graves reproducidos (borrado de usuarios y límite de login evadible), y Nginx tiene un dominio de ejemplo.
+- **La suite está en verde: 273 pruebas pasan.**
+- **No está lista para producción.** Hay un defecto grave reproducido (límite de login evadible), y Nginx tiene un dominio de ejemplo.
 
 ## Estado por módulo
 
@@ -18,21 +18,21 @@ Actualizado el 31 de diciembre de 2026, tras el paso 2.3 del [plan de trabajo](P
 | `customers`, `contacts`, `catalog`, `interactions`, `appointments`, `tickets`, `ticket_comments` | Alta, listado con filtros, consulta y edición; archivar o desactivar en clientes, contactos y catálogo | Carpetas por capa, pero los servicios importan modelos ORM y, directamente o vía `shared/crm`, `HTTPException` |
 | `shared/crm` | Alcance por responsable, relaciones, paginación, CRUD común | `CRMRelations` importa modelos ORM de seis recursos y de usuarios |
 
-Migraciones: dos revisiones, un único head (`c7a1e4b92063`).
+Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 
 ## Verificación
 
 | Comprobación | Resultado |
 | --- | --- |
-| `test/integration` | 138 pasan y 1 se omite: requiere PostgreSQL |
+| `test/integration` | 142 pasan y 1 se omite: requiere PostgreSQL |
 | `test/unit` y `test/test_logging.py` | 131 pasan |
-| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas; 90 pruebas de autenticación y CRM pasan |
+| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas; las 143 pruebas de integración pasan |
 | `scripts/security_probes.py` | 8 pasan, 6 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
 | Límites entre capas | 59 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
 | OpenAPI generado frente a `docs/openapi.json` | Idénticos |
 
-La suite usa SQLite en memoria; `verify_crm_migration.py` repite autenticación y CRM en una base PostgreSQL desechable. No se comprobó qué revisión tiene la base de la aplicación ni se probó la imagen Docker.
+La suite usa SQLite en memoria; `verify_crm_migration.py` repite las pruebas de integración en una base PostgreSQL desechable. No se comprobó qué revisión tiene la base de la aplicación ni se probó la imagen Docker.
 
 **Sobre las sondas de seguridad.** Cada sonda afirma que una vulnerabilidad *existe*: si falla, el comportamiento ya cambió. Las seis que fallan corresponden a tokens sin `exp`, refresh tokens idénticos en el mismo segundo, contraseñas débiles al editar el perfil, lectura de perfiles ajenos, CORS para `PATCH` y UUID inválidos. Las que pasan incluyen problemas vigentes, recogidos en la sección siguiente.
 
@@ -40,16 +40,15 @@ La suite usa SQLite en memoria; `verify_crm_migration.py` repite autenticación 
 
 ### Prioridad alta
 
-1. **No se puede borrar un usuario que haya iniciado sesión.** `DELETE /users/me` y `DELETE /admin/{id}` devuelven 500. El login guarda una fila en `refresh_token` cuya clave foránea a `users.email` impide el borrado, y `DeleteUserUseCase` no traduce el error. Con historial CRM también devuelve 500 en vez del 409 previsto, que solo conserva el `UserService` legacy. *Reproducido.*
-2. **El límite de intentos de login se evade con `X-Forwarded-For`.** `main.py` y `entrypoint.sh` confían en cualquier proxy, y Nginx añade la IP real al valor que envía el cliente en vez de reemplazarlo. *Reproducido contra la aplicación; la parte de Nginx, por lectura.*
+1. **El límite de intentos de login se evade con `X-Forwarded-For`.** `main.py` y `entrypoint.sh` confían en cualquier proxy, y Nginx añade la IP real al valor que envía el cliente en vez de reemplazarlo. *Reproducido contra la aplicación; la parte de Nginx, por lectura.*
 
 ### Prioridad media
 
-3. **El límite general de 100/minuto no se aplica.** Falta `SlowAPIMiddleware`; solo están limitados login, refresh y registro. *Reproducido.*
-4. **El login distingue mayúsculas en el correo**, aunque el alta lo guarda en minúsculas. *Reproducido.*
-5. **Posible agotamiento de conexiones.** Cuatro workers con hasta 30 conexiones cada uno suman 120; PostgreSQL admite 100 por defecto. *Por cálculo.*
-6. **No hay forma prevista de crear el primer administrador.** El registro siempre crea `USER`; hay que editar la base a mano. Además, un administrador puede quitarse su propio rol. *Lo segundo, reproducido.*
-7. **`ENVIROMENT`, `DEBUG`, `DB_ECHO` y `PORT` no tienen efecto.** En consecuencia, `/docs` queda público en producción y la aplicación no envía HSTS (Nginx sí).
+2. **El límite general de 100/minuto no se aplica.** Falta `SlowAPIMiddleware`; solo están limitados login, refresh y registro. *Reproducido.*
+3. **El login distingue mayúsculas en el correo**, aunque el alta lo guarda en minúsculas. *Reproducido.*
+4. **Posible agotamiento de conexiones.** Cuatro workers con hasta 30 conexiones cada uno suman 120; PostgreSQL admite 100 por defecto. *Por cálculo.*
+5. **No hay forma prevista de crear el primer administrador.** El registro siempre crea `USER`; hay que editar la base a mano. Además, un administrador puede quitarse su propio rol. *Lo segundo, reproducido.*
+6. **`ENVIROMENT`, `DEBUG`, `DB_ECHO` y `PORT` no tienen efecto.** En consecuencia, `/docs` queda público en producción y la aplicación no envía HSTS (Nginx sí).
 
 ### Despliegue
 

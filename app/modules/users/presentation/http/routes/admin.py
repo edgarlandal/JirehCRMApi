@@ -11,7 +11,11 @@ from app.modules.users.application.use_cases.delete_user import DeleteUserUseCas
 from app.modules.users.application.use_cases.get_user import GetUserUseCase
 from app.modules.users.application.use_cases.list_users import ListUsersUseCase
 from app.modules.users.application.use_cases.update_user import UpdateUserUseCase
-from app.modules.users.domain.exceptions import DuplicateUserEmail, UserNotFound
+from app.modules.users.domain.exceptions import (
+    DuplicateUserEmail,
+    UserHasHistory,
+    UserNotFound,
+)
 from app.modules.users.domain.repositories.user_repository import UserRepository
 from app.modules.users.infrastructure.persistence.models.user_model import (
     User,
@@ -127,6 +131,8 @@ async def delete_user(
         await DeleteUserUseCase(users).execute(user_id)
     except UserNotFound as exc:
         raise HTTPException(status_code=404, detail="User not found") from exc
+    except UserHasHistory as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     logger.info(
         "user_deleted",
         event="admin.user_deleted",

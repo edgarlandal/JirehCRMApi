@@ -1,9 +1,12 @@
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.security import verify_password
+from app.modules.auth.infrastructure.persistence.models.refresh_token_model import (
+    RefreshToken,
+)
 from app.modules.users.infrastructure.persistence.models.user_model import (
     User,
     UserRole,
@@ -140,6 +143,42 @@ async def test_admin_delete_user(client, admin_headers, test_user):
     assert response.content == b""
     response = await client.get(path, headers=admin_headers)
     assert response.status_code == 404
+
+
+@pytest.mark.parametrize("deleted_by", ["admin", "self"])
+@pytest.mark.parametrize("has_history", [False, True])
+async def test_delete_logged_in_user_depends_on_history(
+    client,
+    db_session,
+    test_user,
+    user_token,
+    admin_headers,
+    refresh_token_string,
+    deleted_by,
+    has_history,
+):
+    user_headers = {"Authorization": f"Bearer {user_token}"}
+    path, headers = {
+        "admin": (f"/api/v1/admin/{test_user.id}", admin_headers),
+        "self": ("/api/v1/users/me", user_headers),
+    }[deleted_by]
+    if has_history:
+        response = await client.post(
+            "/api/v1/customers",
+            headers=user_headers,
+            json={"name": "ACME", "customer_type": "COMPANY"},
+        )
+        assert response.status_code == 201
+
+    response = await client.delete(path, headers=headers)
+
+    assert response.status_code == (409 if has_history else 204)
+    if has_history:
+        assert "deactivated" in response.json()["detail"]
+    sessions = await db_session.scalar(select(func.count()).select_from(RefreshToken))
+    assert sessions == (1 if has_history else 0)
+    response = await client.get("/api/v1/users/me", headers=user_headers)
+    assert response.status_code == (200 if has_history else 401)
 
 
 @pytest.mark.parametrize("method", ["GET", "PATCH", "DELETE"])

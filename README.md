@@ -30,7 +30,7 @@ python -m pip install -r requirements-dev.txt
 
 ## Migraciones
 
-La migración inicial crea `users`, `refresh_token` y `alembic_version`. La revisión `c7a1e4b92063` añade las siete tablas del CRM y sus enums sin alterar las tablas existentes. Consulta [la documentación del CRM](docs/CRM.md) para relaciones, permisos, estados de tickets y verificación en PostgreSQL.
+La migración inicial crea `users`, `refresh_token` y `alembic_version`. La revisión `c7a1e4b92063` añade las siete tablas del CRM y sus enums sin alterar las tablas existentes. La revisión `e5b8d3f17a29` elimina las sesiones junto con su usuario. Consulta [la documentación del CRM](docs/CRM.md) para relaciones, permisos, estados de tickets y verificación en PostgreSQL.
 
 Con PostgreSQL configurado en `.env`:
 
