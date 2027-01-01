@@ -14,6 +14,7 @@ from app.core.error_handlers import register_exception_handler
 from app.core.middleware import (
     LoggingAndCorrelationMiddleware,
     SecurityHeadersMiddleware,
+    UnexpectedErrorMiddleware,
 )
 from app.core.rate_limit import limiter
 from app.modules.appointments.presentation.http.routes.appointments import (
@@ -50,6 +51,8 @@ class LoggedFastAPI(FastAPI):
 def create_app():
     app = LoggedFastAPI(title=settings.PROJECT_NAME)
 
+    # El primero en añadirse es el más interno: debe quedar dentro de CORS.
+    app.add_middleware(UnexpectedErrorMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.ALLOWED_ORIGINS,

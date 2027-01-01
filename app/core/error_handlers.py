@@ -1,10 +1,40 @@
 import traceback
+from pathlib import Path
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from loguru import logger
 from sqlalchemy.exc import SQLAlchemyError
+
+APP_DIR = Path(__file__).resolve().parents[1]
+
+
+def _app_location(exc: Exception) -> list[str]:
+    """Ubica el fallo sin registrar el mensaje, que puede contener datos privados."""
+    return [
+        f"{path.relative_to(APP_DIR).as_posix()}:{frame.lineno}"
+        for frame in traceback.extract_tb(exc.__traceback__)
+        if (path := Path(frame.filename)).is_relative_to(APP_DIR)
+    ]
+
+
+async def unexpected_exception_handler(
+    request: Request, exc: Exception
+) -> JSONResponse:
+    logger.error(
+        "unhandled_error",
+        event="error.unhandled",
+        exception_type=type(exc).__name__,
+        location=_app_location(exc),
+    )
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "error": "Internal Server Error",
+            "message": "An unexpected error occurred.",
+        },
+    )
 
 
 def register_exception_handler(app: FastAPI) -> None:
@@ -30,10 +60,12 @@ def register_exception_handler(app: FastAPI) -> None:
     @app.exception_handler(SQLAlchemyError)
     async def database_exception_handler(request: Request, exc: Exception):
         logger.error(
-            "database_error", event="error.database", exception_type=type(exc).__name__
+            "database_error",
+            event="error.database",
+            exception_type=type(exc).__name__,
+            sqlstate=getattr(getattr(exc, "orig", None), "sqlstate", None),
+            location=_app_location(exc),
         )
-        # print("DETALLE ERROR BD:", str(exc.orig), flush=True)
-        print(f"SQLAlchemy error: {type(exc).__name__}: {exc}", flush=True)
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
@@ -42,21 +74,5 @@ def register_exception_handler(app: FastAPI) -> None:
             },
         )
 
-    # Unexpected / unhandled errors (500 Internal Server Error)
-    @app.exception_handler(Exception)
-    async def unexpected_exception_handler(request: Request, exc: Exception):
-        traceback.print_exception(
-            type(exc),
-            exc,
-            exc.__traceback__,
-        )
-
-        logger.error(
-            "unhandled_error",
-            exc_info=True,
-            extra={
-                "event": "error.unhandled",
-                "exception_type": type(exc).__name__,
-                "error_message": str(exc),
-            },
-        )
+    # Errors raised by the outer middleware, beyond UnexpectedErrorMiddleware
+    app.add_exception_handler(Exception, unexpected_exception_handler)
