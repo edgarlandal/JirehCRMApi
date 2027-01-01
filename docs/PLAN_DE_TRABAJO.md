@@ -29,7 +29,7 @@ En los siete módulos CRM, además, los schemas HTTP solo reexportan los DTO y u
 | Consultas acotadas | Cumple | Máximo 100 y orden estable |
 | Errores | Parcial | La aplicación lanza `HTTPException` |
 | Sesiones | Cumple | Tokens únicos y rotación atómica |
-| Límite de peticiones | Parcial | Evadible, y el general no se aplica |
+| Límite de peticiones | Cumple | General y por ruta; solo confía en el proxy configurado |
 | Validación de usuarios | Parcial | `UserCreate` no limita longitudes ni rechaza campos desconocidos |
 | Atomicidad | Parcial | El login guarda en varios commits separados |
 | Concurrencia | Parcial | Dos ediciones simultáneas de un ticket pueden pisarse |
@@ -38,20 +38,20 @@ En los siete módulos CRM, además, los schemas HTTP solo reexportan los DTO y u
 
 ## Forma de trabajo
 
-**Una etapa es una rama; un paso es un commit.** Los commits y push los haces tú.
+**Una etapa es una rama; una tarea, de uno o varios pasos relacionados, es un commit.** Los commits y push los haces tú.
 
 ### Al empezar una etapa
 
 1. La etapa anterior está integrada en `main`.
 2. El agente crea la rama indicada desde `main` actualizado. La etapa 1 es la excepción.
 
-### En cada paso
+### En cada tarea
 
-1. El agente implementa **solo ese paso** y marca su casilla en este archivo.
+1. El agente agrupa los pasos relacionados en una **tarea**, la implementa completa y marca sus casillas. Cada tarea es un commit.
 2. Ejecuta la suite completa y Ruff, y compara `docs/openapi.json`.
 3. Te entrega el resumen, los archivos, los resultados, los riesgos y el **mensaje de commit listo para copiar**.
 4. Se detiene. Tú revisas, pides cambios o haces el commit y el push.
-5. Cuando confirmes, comprueba que el commit existe y sigue con el paso siguiente.
+5. Cuando confirmes, comprueba que el commit existe y sigue con la tarea siguiente.
 
 Los mensajes de este plan son la primera línea. El mensaje final añade un cuerpo que explica qué cambió y por qué:
 
@@ -135,10 +135,10 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 - [x] **Paso 2.4.** Permitir borrar usuarios con sesiones y rechazar a los que tienen historial.
   - Commit: `fix(users): corregir el borrado de usuarios`
   - Terminado cuando: devuelve 204 sin historial y 409 con historial.
-- [ ] **Paso 2.5.** Confiar solo en el proxy propio, en la aplicación y Uvicorn. La parte de Nginx queda para la etapa 13.
+- [x] **Paso 2.5.** Confiar solo en el proxy propio, en la aplicación y Uvicorn. En la etapa 13 falta dar valor a `FORWARDED_ALLOW_IPS`.
   - Commit: `fix(security): confiar solo en el proxy propio`
   - Terminado cuando: cambiar `X-Forwarded-For` no evade el límite de login.
-- [ ] **Paso 2.6.** Aplicar el límite general de peticiones.
+- [x] **Paso 2.6.** Aplicar el límite general de peticiones.
   - Commit: `fix(security): aplicar el límite general de peticiones`
   - Terminado cuando: la petición 101 en un minuto recibe 429 y health queda excluido.
 - [ ] **Paso 2.7.** Normalizar el correo al iniciar sesión.

@@ -11,6 +11,5 @@ exec uvicorn app.main:app \
     --port 8000 \
     --workers 4 \
     --proxy-headers \
-    --forwarded-allow-ips "*" \
     --no-access-log \
     --timeout-keep-alive 65

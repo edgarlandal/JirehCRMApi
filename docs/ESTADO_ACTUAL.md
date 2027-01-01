@@ -1,13 +1,13 @@
 # Estado actual del proyecto
 
-Actualizado el 31 de diciembre de 2026, tras el paso 2.4 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
+Actualizado el 31 de diciembre de 2026, tras el paso 2.6 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
 
 ## Resumen
 
 - La API está completa para su alcance actual: autenticación, usuarios, administración y siete recursos CRM (27 rutas, 46 operaciones). `docs/openapi.json` coincide con el código.
 - La migración a módulos está casi terminada. Queda código legacy de usuarios y la capa de aplicación del CRM sigue acoplada a FastAPI y SQLAlchemy.
-- **La suite está en verde: 273 pruebas pasan.**
-- **No está lista para producción.** Hay un defecto grave reproducido (límite de login evadible), y Nginx tiene un dominio de ejemplo.
+- **La suite está en verde: 275 pruebas pasan.**
+- **No está lista para producción.** Faltan la protección del último administrador y la etapa de despliegue; Nginx tiene un dominio de ejemplo.
 
 ## Estado por módulo
 
@@ -24,34 +24,34 @@ Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 
 | Comprobación | Resultado |
 | --- | --- |
-| `test/integration` | 142 pasan y 1 se omite: requiere PostgreSQL |
+| `test/integration` | 144 pasan y 1 se omite: requiere PostgreSQL |
 | `test/unit` y `test/test_logging.py` | 131 pasan |
-| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas; las 143 pruebas de integración pasan |
-| `scripts/security_probes.py` | 8 pasan, 6 fallan (véase abajo) |
+| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas; las 143 pruebas de integración del paso 2.4 pasan |
+| `scripts/security_probes.py` | 7 pasan, 7 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
 | Límites entre capas | 59 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
 | OpenAPI generado frente a `docs/openapi.json` | Idénticos |
 
 La suite usa SQLite en memoria; `verify_crm_migration.py` repite las pruebas de integración en una base PostgreSQL desechable. No se comprobó qué revisión tiene la base de la aplicación ni se probó la imagen Docker.
 
-**Sobre las sondas de seguridad.** Cada sonda afirma que una vulnerabilidad *existe*: si falla, el comportamiento ya cambió. Las seis que fallan corresponden a tokens sin `exp`, refresh tokens idénticos en el mismo segundo, contraseñas débiles al editar el perfil, lectura de perfiles ajenos, CORS para `PATCH` y UUID inválidos. Las que pasan incluyen problemas vigentes, recogidos en la sección siguiente.
+**Sobre las sondas de seguridad.** Cada sonda afirma que una vulnerabilidad *existe*: si falla, el comportamiento ya cambió. Las siete que fallan corresponden a evasión del límite de login, tokens sin `exp`, refresh tokens idénticos en el mismo segundo, contraseñas débiles al editar el perfil, lectura de perfiles ajenos, CORS para `PATCH` y UUID inválidos. Las que pasan incluyen problemas vigentes, recogidos en la sección siguiente.
 
 ## Problemas conocidos
 
 ### Prioridad alta
 
-1. **El límite de intentos de login se evade con `X-Forwarded-For`.** `main.py` y `entrypoint.sh` confían en cualquier proxy, y Nginx añade la IP real al valor que envía el cliente en vez de reemplazarlo. *Reproducido contra la aplicación; la parte de Nginx, por lectura.*
+Ninguno reproducido pendiente.
 
 ### Prioridad media
 
-2. **El límite general de 100/minuto no se aplica.** Falta `SlowAPIMiddleware`; solo están limitados login, refresh y registro. *Reproducido.*
-3. **El login distingue mayúsculas en el correo**, aunque el alta lo guarda en minúsculas. *Reproducido.*
-4. **Posible agotamiento de conexiones.** Cuatro workers con hasta 30 conexiones cada uno suman 120; PostgreSQL admite 100 por defecto. *Por cálculo.*
-5. **No hay forma prevista de crear el primer administrador.** El registro siempre crea `USER`; hay que editar la base a mano. Además, un administrador puede quitarse su propio rol. *Lo segundo, reproducido.*
-6. **`ENVIROMENT`, `DEBUG`, `DB_ECHO` y `PORT` no tienen efecto.** En consecuencia, `/docs` queda público en producción y la aplicación no envía HSTS (Nginx sí).
+1. **El login distingue mayúsculas en el correo**, aunque el alta lo guarda en minúsculas. *Reproducido.*
+2. **Posible agotamiento de conexiones.** Cuatro workers con hasta 30 conexiones cada uno suman 120; PostgreSQL admite 100 por defecto. *Por cálculo.*
+3. **No hay forma prevista de crear el primer administrador.** El registro siempre crea `USER`; hay que editar la base a mano. Además, un administrador puede quitarse su propio rol. *Lo segundo, reproducido.*
+4. **`ENVIROMENT`, `DEBUG`, `DB_ECHO` y `PORT` no tienen efecto.** En consecuencia, `/docs` queda público en producción y la aplicación no envía HSTS (Nginx sí).
 
 ### Despliegue
 
+- Producción exige `FORWARDED_ALLOW_IPS` con la dirección o red de Nginx. Sin el valor correcto, todos los usuarios compartirían el mismo límite de peticiones.
 - `nginx/nginx.conf` usa `tudominio.com`. El Compose de producción define volúmenes de Certbot, pero ningún servicio que emita certificados, y Nginx no arranca sin ellos.
 - No hay integración continua en el repositorio, por lo que nada impide integrar cambios con pruebas en rojo.
 - `/health` responde `"service": "auth-service"`, nombre heredado.
