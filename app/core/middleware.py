@@ -7,6 +7,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
+from app.core.error_handlers import unexpected_exception_handler
+
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     def __init__(self, app: FastAPI, is_production: bool = False):
@@ -26,6 +28,31 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             )
 
         return response
+
+
+class UnexpectedErrorMiddleware:
+    """Responde dentro de CORS; si no, el navegador oculta el error al front."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        response_started = False
+
+        async def track_start(message):
+            nonlocal response_started
+            response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, track_start)
+        except Exception as exc:
+            if response_started:
+                raise
+            response = await unexpected_exception_handler(Request(scope), exc)
+            await response(scope, receive, send)
 
 
 class LoggingAndCorrelationMiddleware:

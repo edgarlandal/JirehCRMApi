@@ -1,13 +1,13 @@
 # Estado actual del proyecto
 
-Actualizado el 31 de diciembre de 2026, al cerrar la etapa 1 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
+Actualizado el 31 de diciembre de 2026, tras el paso 2.1 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
 
 ## Resumen
 
 - La API está completa para su alcance actual: autenticación, usuarios, administración y siete recursos CRM (27 rutas, 46 operaciones). `docs/openapi.json` coincide con el código.
 - La migración a módulos está casi terminada. Queda código legacy de usuarios y la capa de aplicación del CRM sigue acoplada a FastAPI y SQLAlchemy.
-- **La suite está en verde: 266 pruebas pasan.**
-- **No está lista para producción.** Hay cuatro defectos reproducidos (borrado de usuarios, renovación de sesión, errores inesperados y límite de login evadible), y Nginx tiene un dominio de ejemplo.
+- **La suite está en verde: 268 pruebas pasan.**
+- **No está lista para producción.** Hay tres defectos graves reproducidos (borrado de usuarios, renovación de sesión y límite de login evadible), y Nginx tiene un dominio de ejemplo.
 
 ## Estado por módulo
 
@@ -24,7 +24,7 @@ Migraciones: dos revisiones, un único head (`c7a1e4b92063`).
 
 | Comprobación | Resultado |
 | --- | --- |
-| `test/integration` | 135 pasan |
+| `test/integration` | 137 pasan |
 | `test/unit` y `test/test_logging.py` | 131 pasan |
 | `scripts/security_probes.py` | 9 pasan, 5 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
@@ -42,17 +42,15 @@ Las pruebas usan SQLite en memoria. En esta revisión no se ejecutaron PostgreSQ
 1. **No se puede borrar un usuario que haya iniciado sesión.** `DELETE /users/me` y `DELETE /admin/{id}` devuelven 500. El login guarda una fila en `refresh_token` cuya clave foránea a `users.email` impide el borrado, y `DeleteUserUseCase` no traduce el error. Con historial CRM también devuelve 500 en vez del 409 previsto, que solo conserva el `UserService` legacy. *Reproducido.*
 2. **Renovar la sesión en el mismo segundo del login la invalida.** Los refresh tokens no llevan identificador único (`jti`), así que dos emitidos en el mismo segundo para la misma sesión son idénticos. La siguiente renovación se interpreta como reutilización y revoca la sesión. *Reproducido fijando el reloj.* Ninguna prueba cubre una renovación correcta: con SQLite falla al comparar fechas sin zona horaria.
 3. **El límite de intentos de login se evade con `X-Forwarded-For`.** `main.py` y `entrypoint.sh` confían en cualquier proxy, y Nginx añade la IP real al valor que envía el cliente en vez de reemplazarlo. *Reproducido contra la aplicación; la parte de Nginx, por lectura.*
-4. **Los errores inesperados no producen la respuesta JSON prevista.** `unexpected_exception_handler` (`app/core/error_handlers.py`) no devuelve nada; provoca un segundo error y el cliente recibe un 500 sin el cuerpo JSON. *Reproducido.*
 
 ### Prioridad media
 
-5. **El límite general de 100/minuto no se aplica.** Falta `SlowAPIMiddleware`; solo están limitados login, refresh y registro. *Reproducido.*
-6. **El login distingue mayúsculas en el correo**, aunque el alta lo guarda en minúsculas. *Reproducido.*
-7. **Posible agotamiento de conexiones.** Cuatro workers con hasta 30 conexiones cada uno suman 120; PostgreSQL admite 100 por defecto. *Por cálculo.*
-8. **No hay forma prevista de crear el primer administrador.** El registro siempre crea `USER`; hay que editar la base a mano. Además, un administrador puede quitarse su propio rol. *Lo segundo, reproducido.*
-9. **`ENVIROMENT`, `DEBUG`, `DB_ECHO` y `PORT` no tienen efecto.** En consecuencia, `/docs` queda público en producción y la aplicación no envía HSTS (Nginx sí).
-10. **Trazas fuera del log estructurado.** `error_handlers.py` usa `print` y `traceback.print_exception`, sin pasar por la redacción de datos sensibles.
-11. **Renovaciones simultáneas.** `mark_as_used` no comprueba que el token siga sin usar, por lo que dos peticiones concurrentes podrían rotarlo dos veces. *Por lectura.*
+4. **El límite general de 100/minuto no se aplica.** Falta `SlowAPIMiddleware`; solo están limitados login, refresh y registro. *Reproducido.*
+5. **El login distingue mayúsculas en el correo**, aunque el alta lo guarda en minúsculas. *Reproducido.*
+6. **Posible agotamiento de conexiones.** Cuatro workers con hasta 30 conexiones cada uno suman 120; PostgreSQL admite 100 por defecto. *Por cálculo.*
+7. **No hay forma prevista de crear el primer administrador.** El registro siempre crea `USER`; hay que editar la base a mano. Además, un administrador puede quitarse su propio rol. *Lo segundo, reproducido.*
+8. **`ENVIROMENT`, `DEBUG`, `DB_ECHO` y `PORT` no tienen efecto.** En consecuencia, `/docs` queda público en producción y la aplicación no envía HSTS (Nginx sí).
+9. **Renovaciones simultáneas.** `mark_as_used` no comprueba que el token siga sin usar, por lo que dos peticiones concurrentes podrían rotarlo dos veces. *Por lectura.*
 
 ### Despliegue
 

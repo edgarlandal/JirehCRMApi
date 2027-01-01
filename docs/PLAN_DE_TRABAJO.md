@@ -27,7 +27,7 @@ En los siete módulos CRM, además, los schemas HTTP solo reexportan los DTO y u
 | Alcance por cliente | Cumple | Se aplica en SQL y responde 404 |
 | Restricciones e historial | Cumple | `CHECK`, `RESTRICT` e índices presentes |
 | Consultas acotadas | Cumple | Máximo 100 y orden estable |
-| Errores | No cumple | El manejador general no responde; la aplicación lanza `HTTPException` |
+| Errores | Parcial | La aplicación lanza `HTTPException` |
 | Sesiones | No cumple | Tokens sin identificador único; rotación sin protección ante concurrencia |
 | Límite de peticiones | Parcial | Evadible, y el general no se aplica |
 | Validación de usuarios | Parcial | `UserCreate` no limita longitudes ni rechaza campos desconocidos |
@@ -123,7 +123,7 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 - **Rama:** `etapa-02-seguridad-e-integridad`
 - **Antes de empezar:** el paso 2.4 requiere la decisión A, e incluye una migración; el 2.9, la decisión B.
 
-- [ ] **Paso 2.1.** Responder con JSON ante errores inesperados y quitar `print` y trazas fuera del log.
+- [x] **Paso 2.1.** Responder con JSON ante errores inesperados y quitar `print` y trazas fuera del log.
   - Commit: `fix(core): responder JSON ante errores inesperados`
   - Terminado cuando: el cliente recibe un 500 con cuerpo genérico.
 - [ ] **Paso 2.2.** Añadir un identificador único a cada token.
@@ -469,7 +469,7 @@ Los errores tienen cuatro formas; conviene un único intérprete:
 | 400, 401, 403, 404, 409 y algunos 422 | `{"detail": "texto"}` |
 | 422 de validación | `{"error": "Validation Error", "details": [{"field", "message"}]}` |
 | 429 | `{"error": "Rate limit exceeded: ..."}` |
-| 500 de base de datos | `{"error", "message"}`. Otros 500 llegan sin JSON hasta 2.1 |
+| 500 | `{"error", "message"}`, con texto genérico. Para reportarlo, usar la cabecera `X-Request-ID` |
 
 ### Carencias que condicionan el diseño
 
