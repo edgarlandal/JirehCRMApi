@@ -6,6 +6,7 @@ import pytest_asyncio
 
 from app.core.security import create_access_token
 from app.main import create_app
+from app.shared.crm.application.use_cases.crm_relations import CRMRelations
 
 RESOURCES = (
     "customers",
@@ -291,6 +292,62 @@ async def test_http_business_rules_and_internal_fields(client, api_crm, user_tok
         headers=headers,
     )
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "resource,payload,status,detail",
+    [
+        ("services", {"name": "X"}, 403, "Administrator access is required"),
+        (
+            "customers",
+            {"assigned_to_id": None},
+            403,
+            "Administrator access is required",
+        ),
+        ("tickets", {"service_id": str(uuid4())}, 404, "Service not found"),
+        ("tickets", {"contact_id": str(uuid4())}, 404, "Contact not found"),
+        ("tickets", {"assigned_to_id": str(uuid4())}, 404, "Assigned user not found"),
+        (
+            "tickets",
+            {"status": "CLOSED"},
+            409,
+            "Cannot transition from OPEN to CLOSED",
+        ),
+        (
+            "appointments",
+            {"ends_at": "2020-01-01T00:00:00Z"},
+            422,
+            "ends_at must be after starts_at",
+        ),
+    ],
+)
+async def test_business_errors_keep_status_and_message(
+    client, api_crm, user_token, resource, payload, status, detail
+):
+    response = await client.patch(
+        f"/api/v1/{resource}/{api_crm[resource]['id']}",
+        headers=auth(user_token),
+        json=payload,
+    )
+    assert (response.status_code, response.json()) == (status, {"detail": detail})
+
+
+async def test_relation_removed_before_saving_returns_conflict(
+    client, api_crm, user_token, monkeypatch
+):
+    async def accept_any_user(self, user_id):
+        """El usuario se borra justo después de validarlo."""
+
+    monkeypatch.setattr(CRMRelations, "validate_assignee", accept_any_user)
+    response = await client.patch(
+        f"/api/v1/tickets/{api_crm['tickets']['id']}",
+        headers=auth(user_token),
+        json={"assigned_to_id": str(uuid4())},
+    )
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": "A referenced record changed or is still in use"
+    }
 
 
 def test_openapi_documents_crm_auth_filters_and_responses():

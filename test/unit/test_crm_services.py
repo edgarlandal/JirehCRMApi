@@ -5,19 +5,34 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
-from app.core.persistence_errors import integrity_conflict
 from app.modules.customers.application.use_cases.customer import CustomerService
 from app.modules.customers.presentation.http.schemas.customer import CustomerCreate
 from app.modules.tickets.application.use_cases.ticket import TicketService
 from app.modules.tickets.presentation.http.schemas.ticket import TicketCreate
-from app.modules.users.infrastructure.persistence.models.user_model import (
-    User,
-    UserRole,
-)
+from app.modules.users.domain.entities.user import User
+from app.modules.users.domain.enums import UserRole
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
+from app.shared.crm.domain.exceptions import CRMConflict, CRMRecordNotFound
+from app.shared.crm.infrastructure.persistence.integrity_errors import (
+    integrity_conflict,
+)
+
+
+def employee() -> User:
+    return User(
+        id=uuid4(),
+        email="employee@example.com",
+        hashed_password="unused",
+        firstname="Ana",
+        lastname="Employee",
+        role=UserRole.USER,
+        is_active=True,
+        is_verified=False,
+        created_at=None,
+        updated_at=None,
+    )
 
 
 def relations_with_readers(*, user: User) -> CRMRelations:
@@ -30,7 +45,7 @@ def relations_with_readers(*, user: User) -> CRMRelations:
 
 
 async def test_employee_creates_customer_with_injected_storage():
-    actor = User(id=uuid4(), role=UserRole.USER, is_active=True)
+    actor = employee()
     repo = SimpleNamespace(create=AsyncMock(side_effect=lambda record: record))
     service = CustomerService(repo, relations_with_readers(user=actor))
 
@@ -46,13 +61,13 @@ async def test_employee_creates_customer_with_injected_storage():
 
 
 async def test_inaccessible_customer_prevents_ticket_write():
-    actor = User(id=uuid4(), role=UserRole.USER, is_active=True)
+    actor = employee()
     repo = SimpleNamespace(create=AsyncMock())
     relations = relations_with_readers(user=actor)
     service = TicketService(repo, relations)
     customer_id = uuid4()
 
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(CRMRecordNotFound):
         await service.create(
             TicketCreate(
                 customer_id=customer_id, subject="Support", description="Offline"
@@ -60,7 +75,6 @@ async def test_inaccessible_customer_prevents_ticket_write():
             actor,
         )
 
-    assert error.value.status_code == 404
     relations.customers.get_by_id.assert_awaited_once_with(
         customer_id, owner_id=actor.id
     )
@@ -76,11 +90,10 @@ def test_foreign_key_conflict_has_same_response_across_drivers(driver_attribute,
     setattr(original, driver_attribute, code)
     storage_error = IntegrityError("statement", {}, original)
 
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(CRMConflict) as error:
         integrity_conflict(storage_error)
 
-    assert error.value.status_code == 409
-    assert error.value.detail == "A referenced record changed or is still in use"
+    assert str(error.value) == "A referenced record changed or is still in use"
     assert error.value.__cause__ is storage_error
 
 

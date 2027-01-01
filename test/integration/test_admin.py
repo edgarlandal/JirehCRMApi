@@ -10,10 +10,8 @@ from app.core.security import create_access_token, verify_password
 from app.modules.auth.infrastructure.persistence.models.refresh_token_model import (
     RefreshToken,
 )
-from app.modules.users.infrastructure.persistence.models.user_model import (
-    User,
-    UserRole,
-)
+from app.modules.users.domain.enums import UserRole
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_user_repository import (
     SQLAlchemyUserRepository,
 )

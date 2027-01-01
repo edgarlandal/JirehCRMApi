@@ -107,7 +107,7 @@ app/modules/<modulo>/
 
 Lo que no lleva `*` es obligatorio. Lo marcado con `*` se crea cuando tiene contenido, siempre con ese nombre y en ese lugar. Si algo no encaja, propón cambiar el estándar para todos los módulos en vez de crear una variante en uno.
 
-`app/modules/users/` es el ejemplo más cercano de separación, salvo sus archivos `legacy` y de compatibilidad. Donde difiera de este esquema, prevalece el esquema.
+`app/modules/users/` es la plantilla: consúltalo antes de crear o migrar un módulo. Donde difiera de este esquema, prevalece el esquema.
 
 ### Una responsabilidad por pieza
 
@@ -148,7 +148,7 @@ Los archivos de lógica de negocio contienen solo lógica de negocio. Lo demás 
 1. La **ruta** valida con Pydantic, obtiene el actor, llama a un caso de uso y devuelve el schema de respuesta. No contiene reglas de negocio ni consultas.
 2. El **caso de uso** recibe un DTO y contratos por el constructor, autoriza, aplica las reglas del dominio y coordina.
 3. El **repositorio** consulta o guarda, y convierte entre ORM y entidad. Los modelos ORM no salen de `infrastructure/`.
-4. Los **errores** nacen como excepciones de dominio. El repositorio traduce `IntegrityError` a una de ellas y la ruta la convierte en código HTTP.
+4. Los **errores** nacen como excepciones de dominio. El repositorio traduce `IntegrityError` a una de ellas y la ruta la convierte en código HTTP. En el CRM heredan de `app/shared/crm/domain/exceptions.py`, y `error_handlers.py` las traduce sin `try` en cada ruta.
 
 Hoy cada mutación de un repositorio hace su propio `commit`, así que dos escrituras seguidas **no son atómicas**. Una operación que deba guardar varias cosas juntas necesita una sola transacción: propón el diseño antes de implementarla y evita dejar datos a medias.
 
@@ -160,12 +160,12 @@ Hoy cada mutación de un repositorio hace su propio `commit`, así que dos escri
 
 ### Código que aún no cumple
 
-Los módulos CRM y `app/shared/crm/` todavía importan FastAPI y modelos ORM en `application/`. Es deuda conocida, no un patrón que copiar:
+Los servicios CRM todavía importan en `application/` el modelo ORM de su recurso y Pydantic, y `auth` importa FastAPI y adaptadores concretos. Es deuda conocida, no un patrón que copiar:
 
 - **Módulo o caso de uso nuevo:** cumple estas reglas por completo.
 - **Cambio pequeño en un módulo existente:** respeta su estructura actual y no añadas violaciones nuevas.
 - **Migrar un módulo:** es una tarea aparte, sin cambios de comportamiento mezclados.
-- **Archivos `legacy` o de compatibilidad:** no reciben funciones ni consumidores nuevos.
+- **Fachada `app/core/security.py`:** no recibe funciones ni consumidores nuevos.
 
 ## Diseño del código
 

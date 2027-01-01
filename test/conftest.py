@@ -25,10 +25,8 @@ for key, value in {
 from app.core.database import Base, get_async_db
 from app.core.security import create_access_token, hash_password
 from app.main import create_app
-from app.modules.users.infrastructure.persistence.models.user_model import (
-    User,
-    UserRole,
-)
+from app.modules.users.domain.enums import UserRole
+from app.modules.users.infrastructure.persistence.models.user_model import User
 
 
 @pytest_asyncio.fixture

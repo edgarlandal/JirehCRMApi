@@ -1,9 +1,6 @@
-from app.modules.users.domain.entities.user import User, UserRole
+from app.modules.users.domain.entities.user import User
 from app.modules.users.infrastructure.persistence.models.user_model import (
     UserModel,
-)
-from app.modules.users.infrastructure.persistence.models.user_model import (
-    UserRole as UserModelRole,
 )
 
 
@@ -14,7 +11,7 @@ def to_domain(model: UserModel) -> User:
         hashed_password=model.hashed_password,
         firstname=model.firstname,
         lastname=model.lastname,
-        role=UserRole(model.role.value),
+        role=model.role,
         is_active=model.is_active,
         is_verified=model.is_verified,
         created_at=model.created_at,
@@ -29,7 +26,7 @@ def to_model(user: User) -> UserModel:
         "hashed_password": user.hashed_password,
         "firstname": user.firstname,
         "lastname": user.lastname,
-        "role": UserModelRole(user.role.value),
+        "role": user.role,
         "is_active": user.is_active,
         "is_verified": user.is_verified,
         "last_login_at": user.last_login_at,

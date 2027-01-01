@@ -1,8 +1,10 @@
+from dataclasses import asdict
 from uuid import UUID
 
 from app.modules.users.application.dto.user_dto import UpdateUser
 from app.modules.users.application.use_cases.get_user import GetUserUseCase
-from app.modules.users.domain.entities.user import User, UserRole
+from app.modules.users.domain.entities.user import User
+from app.modules.users.domain.enums import UserRole
 from app.modules.users.domain.policies.last_admin import ensure_active_admin_remains
 from app.modules.users.domain.repositories.user_repository import UserRepository
 
@@ -17,5 +19,7 @@ class UpdateUserUseCase:
             ensure_active_admin_remains(
                 await self.users.lock_active_admin_ids(), user_id
             )
-        values = {key: value for key, value in vars(data).items() if value is not None}
+        values = {
+            key: value for key, value in asdict(data).items() if value is not None
+        }
         return await self.users.update(user, values)

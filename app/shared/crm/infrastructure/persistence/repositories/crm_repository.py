@@ -2,11 +2,14 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, or_, select
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.customers.infrastructure.persistence.models.customer import Customer
 from app.shared.crm.application.queries import CRMFilters
+from app.shared.crm.infrastructure.persistence.integrity_errors import (
+    integrity_conflict,
+)
 from app.shared.crm.infrastructure.persistence.repositories.base_repository import (
     BaseRepository,
 )
@@ -99,6 +102,9 @@ class CRMRepository[Record](BaseRepository[Record]):
             await self.db.commit()
             await self.db.refresh(record)
             return record
+        except IntegrityError as exc:
+            await self.db.rollback()
+            integrity_conflict(exc)
         except SQLAlchemyError:
             await self.db.rollback()
             raise

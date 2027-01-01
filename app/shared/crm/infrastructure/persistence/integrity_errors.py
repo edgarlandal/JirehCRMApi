@@ -2,8 +2,9 @@
 
 from typing import NoReturn
 
-from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
+
+from app.shared.crm.domain.exceptions import CRMConflict
 
 CONSTRAINT_MESSAGES = {
     "23505": "A record with these unique values already exists",
@@ -29,4 +30,4 @@ def integrity_conflict(exc: IntegrityError) -> NoReturn:
     )
     if message is None:
         raise exc
-    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=message) from exc
+    raise CRMConflict(message) from exc

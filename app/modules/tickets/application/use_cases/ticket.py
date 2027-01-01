@@ -1,8 +1,6 @@
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import HTTPException
-
 from app.modules.tickets.application.dto.ticket import (
     TicketCreate,
     TicketResponse,
@@ -10,10 +8,11 @@ from app.modules.tickets.application.dto.ticket import (
 )
 from app.modules.tickets.domain.enums import TicketStatus
 from app.modules.tickets.infrastructure.persistence.models.ticket import Ticket
-from app.modules.users.infrastructure.persistence.models.user_model import User
+from app.modules.users.domain.entities.user import User
 from app.shared.crm.application.ports.crm_store import CRMStore
 from app.shared.crm.application.use_cases.crm_base import CRMService
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
+from app.shared.crm.domain.exceptions import CRMConflict
 from app.shared.crm.infrastructure.persistence.models.crm_base import utcnow
 
 TICKET_TRANSITIONS = {
@@ -56,9 +55,8 @@ class TicketService(CRMService[Ticket]):
         if target == current:
             return {}
         if target not in TICKET_TRANSITIONS[current]:
-            raise HTTPException(
-                status_code=409,
-                detail=f"Cannot transition from {current.value} to {target.value}",
+            raise CRMConflict(
+                f"Cannot transition from {current.value} to {target.value}"
             )
         if target == TicketStatus.RESOLVED:
             return {"resolved_at": utcnow(), "closed_at": None}

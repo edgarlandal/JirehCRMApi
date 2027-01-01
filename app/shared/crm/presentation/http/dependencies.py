@@ -13,8 +13,8 @@ from app.modules.contacts.infrastructure.persistence.repositories.contact import
 from app.modules.customers.infrastructure.persistence.repositories.customer import (
     CustomerRepository,
 )
-from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_legacy_user_repository import (
-    UserRepository,
+from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_user_repository import (
+    SQLAlchemyUserRepository,
 )
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
 
@@ -25,6 +25,6 @@ def get_crm_relations(
     return CRMRelations(
         customers=CustomerRepository(db=db),
         contacts=ContactRepository(db=db),
-        users=UserRepository(db=db),
+        users=SQLAlchemyUserRepository(db),
         catalog=ServiceRepository(db=db),
     )

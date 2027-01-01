@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.users.domain.entities.user import User
+from app.modules.users.domain.enums import UserRole
 from app.modules.users.domain.exceptions import UserHasHistory
 from app.modules.users.domain.repositories.user_repository import UserRepository
 from app.modules.users.infrastructure.persistence.mappers.user_mapper import (
@@ -15,9 +16,6 @@ from app.modules.users.infrastructure.persistence.mappers.user_mapper import (
 )
 from app.modules.users.infrastructure.persistence.models.user_model import (
     UserModel,
-)
-from app.modules.users.infrastructure.persistence.models.user_model import (
-    UserRole as UserModelRole,
 )
 
 
@@ -33,8 +31,6 @@ class SQLAlchemyUserRepository(UserRepository):
         if model is None:
             return user
         for key, value in values.items():
-            if key == "role" and value is not None:
-                value = UserModelRole(value.value)
             setattr(model, key, value)
         return await self._save(model)
 
@@ -59,7 +55,7 @@ class SQLAlchemyUserRepository(UserRepository):
         # El orden fijo evita interbloqueos entre peticiones simultáneas.
         result = await self.db.scalars(
             select(UserModel.id)
-            .where(UserModel.role == UserModelRole.ADMIN, UserModel.is_active.is_(True))
+            .where(UserModel.role == UserRole.ADMIN, UserModel.is_active.is_(True))
             .order_by(UserModel.id)
             .with_for_update()
         )

@@ -8,6 +8,8 @@ from app.modules.users.application.use_cases.create_user import CreateUserUseCas
 from app.modules.users.application.use_cases.delete_user import DeleteUserUseCase
 from app.modules.users.application.use_cases.get_user import GetUserUseCase
 from app.modules.users.application.use_cases.update_user import UpdateUserUseCase
+from app.modules.users.domain.entities.user import User
+from app.modules.users.domain.enums import UserRole
 from app.modules.users.domain.exceptions import (
     DuplicateUserEmail,
     LastActiveAdmin,
@@ -15,12 +17,6 @@ from app.modules.users.domain.exceptions import (
     UserNotFound,
 )
 from app.modules.users.domain.repositories.user_repository import UserRepository
-from app.modules.users.infrastructure.persistence.models.user_model import (
-    User as UserModel,
-)
-from app.modules.users.infrastructure.persistence.models.user_model import (
-    UserRole as UserModelRole,
-)
 from app.modules.users.presentation.http.dependencies import (
     get_create_user_use_case,
     get_user_repository,
@@ -34,7 +30,7 @@ from app.modules.users.presentation.http.schemas.user import (
 router = APIRouter(
     prefix="/users",
     tags=["Users"],
-    dependencies=[Depends(require_role([UserModelRole.USER, UserModelRole.ADMIN]))],
+    dependencies=[Depends(require_role([UserRole.USER, UserRole.ADMIN]))],
 )
 
 
@@ -84,7 +80,7 @@ async def update_profile(
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
 async def delete_profile(
-    actor: Annotated[UserModel, Depends(require_role([UserModelRole.USER]))],
+    actor: Annotated[User, Depends(require_role([UserRole.USER]))],
     users: Annotated[UserRepository, Depends(get_user_repository)],
 ):
     try:

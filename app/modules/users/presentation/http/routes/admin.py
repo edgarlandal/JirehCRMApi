@@ -11,6 +11,8 @@ from app.modules.users.application.use_cases.delete_user import DeleteUserUseCas
 from app.modules.users.application.use_cases.get_user import GetUserUseCase
 from app.modules.users.application.use_cases.list_users import ListUsersUseCase
 from app.modules.users.application.use_cases.update_user import UpdateUserUseCase
+from app.modules.users.domain.entities.user import User
+from app.modules.users.domain.enums import UserRole
 from app.modules.users.domain.exceptions import (
     DuplicateUserEmail,
     LastActiveAdmin,
@@ -18,14 +20,10 @@ from app.modules.users.domain.exceptions import (
     UserNotFound,
 )
 from app.modules.users.domain.repositories.user_repository import UserRepository
-from app.modules.users.infrastructure.persistence.models.user_model import (
-    User,
-    UserRole,
+from app.modules.users.presentation.http.dependencies import (
+    get_create_user_use_case,
+    get_user_repository,
 )
-from app.modules.users.infrastructure.services.argon2_password_hasher import (
-    Argon2PasswordHasher,
-)
-from app.modules.users.presentation.http.dependencies import get_user_repository
 from app.modules.users.presentation.http.schemas.user import (
     UserAdminUpdate,
     UserCreate,
@@ -46,15 +44,15 @@ router = APIRouter(
 async def create_user(
     actor: Annotated[User, Depends(admin_required)],
     user_in: UserCreate,
-    users: Annotated[UserRepository, Depends(get_user_repository)],
+    use_case: Annotated[CreateUserUseCase, Depends(get_create_user_use_case)],
 ):
     try:
-        user = await CreateUserUseCase(users, Argon2PasswordHasher()).execute(
+        user = await use_case.execute(
             CreateUser(
-                str(user_in.email),
-                user_in.password,
-                user_in.firstname,
-                user_in.lastname,
+                email=str(user_in.email),
+                password=user_in.password,
+                firstname=user_in.firstname,
+                lastname=user_in.lastname,
             )
         )
     except DuplicateUserEmail as exc:
