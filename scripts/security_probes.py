@@ -1,7 +1,7 @@
 """Historical security probes assert observed vulnerabilities; not a release gate."""
 
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -10,7 +10,7 @@ import pytest
 from fastapi import HTTPException
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "test"))
-import conftest  # Configure isolated test environment before app imports.
+import conftest  # noqa: F401 - isolates the environment before app imports.
 
 pytest_plugins = ["conftest"]
 
@@ -53,7 +53,7 @@ def test_observed_signed_token_without_exp_accepted():
 
 def test_observed_refresh_token_collision_in_same_second():
     with patch("app.core.security.datetime") as clock:
-        clock.now.return_value = datetime(2026, 9, 10, tzinfo=timezone.utc)
+        clock.now.return_value = datetime(2026, 9, 10, tzinfo=UTC)
         first = create_refresh_token(
             {"sub": "audit@example.com", "family_id": "same-session"}
         )

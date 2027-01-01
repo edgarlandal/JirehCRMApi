@@ -61,7 +61,7 @@ class LoggingTests(unittest.IsolatedAsyncioTestCase):
         for path, status in [("/items/denied", 401), ("/items/private", 500)]:
             messages = []
 
-            async def send(message):
+            async def send(message, messages=messages):
                 messages.append(message)
 
             async def receive():

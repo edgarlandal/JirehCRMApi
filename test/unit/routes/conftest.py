@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from dataclasses import replace
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Annotated
 from unittest.mock import create_autospec
@@ -15,38 +16,48 @@ from app.modules.auth.presentation.http.dependencies import (
     get_current_user,
     oauth_scheme,
 )
-from app.modules.users.presentation.http.dependencies import (
-    get_legacy_user_service as get_user_service,
-)
-from app.modules.users.infrastructure.persistence.models.user_model import UserRole
-from app.modules.users.application.use_cases.legacy_user_service import UserService
+from app.modules.users.domain.entities.user import User, UserRole
+from app.modules.users.domain.repositories.user_repository import UserRepository
+from app.modules.users.presentation.http.dependencies import get_user_repository
 
 
 @pytest.fixture
 def user_payload():
     return {
-        "email": "new@example.com", "password": "Password123!",
-        "firstname": "New", "lastname": "User",
+        "email": "new@example.com",
+        "password": "Password123!",
+        "firstname": "New",
+        "lastname": "User",
     }
 
 
 @pytest.fixture
 def route_context():
-    actor = SimpleNamespace(
+    created_at = datetime(2026, 10, 19, tzinfo=UTC)
+    actor = User(
         id=UUID("11111111-1111-4111-8111-111111111111"),
-        email="actor@example.com", firstname="Actor", lastname="User",
-        role=UserRole.ADMIN, is_active=True, is_verified=False,
-        created_at=datetime(2026, 10, 19, tzinfo=timezone.utc), last_login_at=None,
+        email="actor@example.com",
         hashed_password="must-not-appear-in-responses",
+        firstname="Actor",
+        lastname="User",
+        role=UserRole.ADMIN,
+        is_active=True,
+        is_verified=False,
+        created_at=created_at,
+        updated_at=created_at,
     )
-    target = SimpleNamespace(**{
-        **vars(actor), "id": UUID("22222222-2222-4222-8222-222222222222"),
-        "email": "new@example.com", "firstname": "New", "role": UserRole.USER,
-    })
-    user_service = create_autospec(UserService, instance=True, spec_set=True)
-    for name in ("register_user", "get_user_by_id", "admin_update_user", "update_my_profile"):
-        getattr(user_service, name).return_value = target
-    user_service.delete_user.return_value = None
+    target = replace(
+        actor,
+        id=UUID("22222222-2222-4222-8222-222222222222"),
+        email="new@example.com",
+        firstname="New",
+        role=UserRole.USER,
+    )
+    users = create_autospec(UserRepository, instance=True, spec_set=True)
+    users.get_by_email.return_value = None
+    users.get_by_id.side_effect = {actor.id: actor, target.id: target}.get
+    users.create.return_value = target
+    users.update.side_effect = lambda user, values: replace(user, **values)
 
     app = create_app()
     app.state.limiter.reset()
@@ -59,14 +70,19 @@ def route_context():
     async def forbid_database():
         raise AssertionError("Endpoint unit tests must not access the database")
 
-    app.dependency_overrides.update({
-        get_current_user: current_user,
-        get_user_service: lambda: user_service,
-        get_async_db: forbid_database,
-    })
+    app.dependency_overrides.update(
+        {
+            get_current_user: current_user,
+            get_user_repository: lambda: users,
+            get_async_db: forbid_database,
+        }
+    )
     try:
         yield SimpleNamespace(
-            app=app, actor=actor, target=target, user_service=user_service,
+            app=app,
+            actor=actor,
+            target=target,
+            users=users,
         )
     finally:
         app.dependency_overrides.clear()
@@ -76,7 +92,8 @@ def route_context():
 @pytest_asyncio.fixture
 async def route_client(route_context):
     async with AsyncClient(
-        transport=ASGITransport(app=route_context.app), base_url="http://test",
+        transport=ASGITransport(app=route_context.app),
+        base_url="http://test",
         headers={"Authorization": "Bearer unit-test-token"},
     ) as client:
         yield client

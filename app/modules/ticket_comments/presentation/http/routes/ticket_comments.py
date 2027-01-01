@@ -3,16 +3,20 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.modules.ticket_comments.presentation.http.dependencies import get_ticket_comment_service
 from app.modules.auth.presentation.http.dependencies import ActiveUser
-from app.schemas.pagination import PaginateResponse
+from app.modules.ticket_comments.application.use_cases.ticket_comment import (
+    TicketCommentService,
+)
+from app.modules.ticket_comments.presentation.http.dependencies import (
+    get_ticket_comment_service,
+)
 from app.modules.ticket_comments.presentation.http.schemas.ticket_comment import (
     TicketCommentCreate,
     TicketCommentFilters,
     TicketCommentResponse,
     TicketCommentUpdate,
 )
-from app.modules.ticket_comments.application.use_cases.ticket_comment import TicketCommentService
+from app.schemas.pagination import PaginateResponse
 
 router = APIRouter(prefix="/ticket-comments", tags=["TicketComment"])
 TicketCommentDependency = Annotated[

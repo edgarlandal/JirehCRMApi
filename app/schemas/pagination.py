@@ -1,8 +1,4 @@
-from typing import Generic, TypeVar
-
 from pydantic import BaseModel, Field
-
-T = TypeVar("T")
 
 
 class PaginationParams(BaseModel):
@@ -12,7 +8,7 @@ class PaginationParams(BaseModel):
     offset: int = Field(default=0, ge=0, description="Numbers of register to omit")
 
 
-class PaginateResponse(BaseModel, Generic[T]):
+class PaginateResponse[T](BaseModel):
     items: list[T]
     total: int
     limit: int

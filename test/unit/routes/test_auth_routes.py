@@ -1,7 +1,7 @@
-from app.modules.users.presentation.http.schemas.user import UserCreate
+from app.modules.users.domain.entities.user import UserRole
 
 
-async def test_public_registration_uses_user_service(
+async def test_public_registration_creates_regular_user(
     route_client, route_context, user_payload
 ):
     route_client.headers.pop("Authorization")
@@ -10,6 +10,7 @@ async def test_public_registration_uses_user_service(
 
     assert response.status_code == 201
     assert "hashed_password" not in response.json()
-    route_context.user_service.register_user.assert_awaited_once_with(
-        UserCreate(**user_payload)
-    )
+    created = route_context.users.create.await_args.args[0]
+    assert created.email == user_payload["email"]
+    assert created.role == UserRole.USER
+    assert created.hashed_password != user_payload["password"]

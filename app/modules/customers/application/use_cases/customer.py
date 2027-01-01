@@ -1,9 +1,16 @@
 from uuid import UUID
 
+from app.modules.customers.application.dto.customer import (
+    CustomerCreate,
+    CustomerResponse,
+    CustomerUpdate,
+)
 from app.modules.customers.domain.enums import CustomerStatus
 from app.modules.customers.infrastructure.persistence.models.customer import Customer
-from app.modules.users.infrastructure.persistence.models.user_model import User, UserRole
-from app.modules.customers.application.dto.customer import CustomerCreate, CustomerResponse, CustomerUpdate
+from app.modules.users.infrastructure.persistence.models.user_model import (
+    User,
+    UserRole,
+)
 from app.shared.crm.application.ports.crm_store import CRMStore
 from app.shared.crm.application.use_cases.crm_base import CRMService
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations

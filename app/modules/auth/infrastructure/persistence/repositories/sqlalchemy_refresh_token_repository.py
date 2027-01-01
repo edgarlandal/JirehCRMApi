@@ -3,7 +3,9 @@ from datetime import UTC, datetime
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth.infrastructure.persistence.models.refresh_token_model import RefreshToken
+from app.modules.auth.infrastructure.persistence.models.refresh_token_model import (
+    RefreshToken,
+)
 
 
 class RefreshTokenRepository:

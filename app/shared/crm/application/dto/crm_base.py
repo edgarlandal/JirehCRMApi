@@ -1,24 +1,26 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Annotated, ClassVar
 from uuid import UUID
 
 from pydantic import (
-    AfterValidator,
-    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
     model_validator,
 )
 
-from app.schemas.pagination import PaginationParams
+from app.shared.crm.application.queries import CRMFilters, UTCDateTime
 
+__all__ = [
+    "CRMFilters",
+    "CRMInput",
+    "CRMPatch",
+    "CRMResponse",
+    "Content",
+    "Name",
+    "UTCDateTime",
+]
 
-def as_utc(value: datetime) -> datetime:
-    return value.astimezone(timezone.utc)
-
-
-UTCDateTime = Annotated[AwareDatetime, AfterValidator(as_utc)]
 Name = Annotated[str, Field(min_length=1, max_length=255)]
 Content = Annotated[str, Field(min_length=1, max_length=20000)]
 
@@ -43,6 +45,3 @@ class CRMResponse(BaseModel):
     id: UUID
     created_at: datetime
     updated_at: datetime
-
-
-from app.shared.crm.application.queries import CRMFilters

@@ -1,6 +1,13 @@
+from typing import ClassVar
 from uuid import UUID
 
-from app.shared.crm.application.dto.crm_base import Content, CRMFilters, CRMInput, CRMPatch, CRMResponse
+from app.shared.crm.application.dto.crm_base import (
+    Content,
+    CRMFilters,
+    CRMInput,
+    CRMPatch,
+    CRMResponse,
+)
 
 
 class TicketCommentCreate(CRMInput):
@@ -10,7 +17,7 @@ class TicketCommentCreate(CRMInput):
 
 
 class TicketCommentUpdate(CRMPatch):
-    nonnullable = {"body", "is_internal"}
+    nonnullable: ClassVar[set[str]] = {"body", "is_internal"}
     body: Content | None = None
     is_internal: bool | None = None
 

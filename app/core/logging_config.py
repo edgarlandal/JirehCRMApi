@@ -4,7 +4,7 @@ import json
 import logging
 import re
 import sys
-from datetime import timezone
+from datetime import UTC
 
 from loguru import logger
 
@@ -47,7 +47,7 @@ def redact_sensitive_data(value):
 def json_formatter(record):
     extra = {k: v for k, v in record["extra"].items() if k != "serialized"}
     entry = {
-        "timestamp": record["time"].astimezone(timezone.utc).isoformat(),
+        "timestamp": record["time"].astimezone(UTC).isoformat(),
         "level": record["level"].name,
         "message": redact_sensitive_data(record["message"]),
         "correlation_id": extra.pop("correlation_id", None),

@@ -5,7 +5,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.customers.domain.enums import CustomerStatus
 from app.modules.customers.infrastructure.persistence.models.customer import Customer
-from app.shared.crm.infrastructure.persistence.repositories.crm_repository import CRMRepository
+from app.shared.crm.infrastructure.persistence.repositories.crm_repository import (
+    CRMRepository,
+)
 
 
 class CustomerRepository(CRMRepository[Customer]):

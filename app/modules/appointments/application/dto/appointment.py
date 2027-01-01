@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, ClassVar
 from uuid import UUID
 
 from pydantic import Field, HttpUrl, model_validator
@@ -36,7 +36,13 @@ class AppointmentCreate(CRMInput):
 
 
 class AppointmentUpdate(CRMPatch):
-    nonnullable = {"assigned_to_id", "title", "starts_at", "ends_at", "status"}
+    nonnullable: ClassVar[set[str]] = {
+        "assigned_to_id",
+        "title",
+        "starts_at",
+        "ends_at",
+        "status",
+    }
     contact_id: UUID | None = None
     assigned_to_id: UUID | None = None
     title: Name | None = None

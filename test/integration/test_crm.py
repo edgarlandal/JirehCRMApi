@@ -10,53 +10,105 @@ from sqlalchemy import delete, event, inspect, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import selectinload
 
-from app.modules.appointments.infrastructure.persistence.models.appointment import Appointment
-from app.modules.contacts.infrastructure.persistence.models.contact import Contact
-from app.modules.customers.domain.enums import CustomerStatus
-from app.modules.tickets.domain.enums import TicketStatus
-from app.modules.customers.infrastructure.persistence.models.customer import Customer
-from app.modules.interactions.infrastructure.persistence.models.interaction import Interaction
-from app.modules.catalog.infrastructure.persistence.models.service import Service
-from app.modules.tickets.infrastructure.persistence.models.ticket import Ticket
-from app.modules.ticket_comments.infrastructure.persistence.models.ticket_comment import TicketComment
-from app.modules.users.infrastructure.persistence.models.user_model import User, UserRole
-from app.modules.appointments.infrastructure.persistence.repositories.appointment import AppointmentRepository
-from app.modules.contacts.infrastructure.persistence.repositories.contact import ContactRepository
-from app.modules.customers.infrastructure.persistence.repositories.customer import CustomerRepository
-from app.modules.interactions.infrastructure.persistence.repositories.interaction import InteractionRepository
-from app.modules.catalog.infrastructure.persistence.repositories.service import ServiceRepository
-from app.modules.tickets.infrastructure.persistence.repositories.ticket import TicketRepository
-from app.modules.ticket_comments.infrastructure.persistence.repositories.ticket_comment import TicketCommentRepository
-from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_legacy_user_repository import UserRepository
+from app.modules.appointments.application.use_cases.appointment import (
+    AppointmentService,
+)
+from app.modules.appointments.infrastructure.persistence.models.appointment import (
+    Appointment,
+)
+from app.modules.appointments.infrastructure.persistence.repositories.appointment import (
+    AppointmentRepository,
+)
 from app.modules.appointments.presentation.http.schemas.appointment import (
     AppointmentCreate,
     AppointmentFilters,
     AppointmentResponse,
     AppointmentUpdate,
 )
-from app.modules.contacts.presentation.http.schemas.contact import ContactCreate, ContactFilters, ContactUpdate
-from app.modules.customers.presentation.http.schemas.customer import CustomerCreate, CustomerFilters, CustomerUpdate
+from app.modules.catalog.application.use_cases.service_catalog import (
+    ServiceCatalogService,
+)
+from app.modules.catalog.infrastructure.persistence.models.service import Service
+from app.modules.catalog.infrastructure.persistence.repositories.service import (
+    ServiceRepository,
+)
+from app.modules.catalog.presentation.http.schemas.service import (
+    ServiceCreate,
+    ServiceFilters,
+)
+from app.modules.contacts.application.use_cases.contact import ContactService
+from app.modules.contacts.infrastructure.persistence.models.contact import Contact
+from app.modules.contacts.infrastructure.persistence.repositories.contact import (
+    ContactRepository,
+)
+from app.modules.contacts.presentation.http.schemas.contact import (
+    ContactCreate,
+    ContactFilters,
+    ContactUpdate,
+)
+from app.modules.customers.application.use_cases.customer import CustomerService
+from app.modules.customers.domain.enums import CustomerStatus
+from app.modules.customers.infrastructure.persistence.models.customer import Customer
+from app.modules.customers.infrastructure.persistence.repositories.customer import (
+    CustomerRepository,
+)
+from app.modules.customers.presentation.http.schemas.customer import (
+    CustomerCreate,
+    CustomerFilters,
+    CustomerUpdate,
+)
+from app.modules.interactions.application.use_cases.interaction import (
+    InteractionService,
+)
+from app.modules.interactions.infrastructure.persistence.models.interaction import (
+    Interaction,
+)
+from app.modules.interactions.infrastructure.persistence.repositories.interaction import (
+    InteractionRepository,
+)
 from app.modules.interactions.presentation.http.schemas.interaction import (
     InteractionCreate,
     InteractionFilters,
     InteractionUpdate,
 )
-from app.modules.catalog.presentation.http.schemas.service import ServiceCreate, ServiceFilters
-from app.modules.tickets.presentation.http.schemas.ticket import TicketCreate, TicketFilters, TicketResponse, TicketUpdate
+from app.modules.ticket_comments.application.use_cases.ticket_comment import (
+    TicketCommentService,
+)
+from app.modules.ticket_comments.infrastructure.persistence.models.ticket_comment import (
+    TicketComment,
+)
+from app.modules.ticket_comments.infrastructure.persistence.repositories.ticket_comment import (
+    TicketCommentRepository,
+)
 from app.modules.ticket_comments.presentation.http.schemas.ticket_comment import (
     TicketCommentCreate,
     TicketCommentFilters,
     TicketCommentUpdate,
 )
-from app.modules.appointments.application.use_cases.appointment import AppointmentService
-from app.modules.contacts.application.use_cases.contact import ContactService
-from app.shared.crm.application.use_cases.crm_relations import CRMRelations
-from app.modules.customers.application.use_cases.customer import CustomerService
-from app.modules.interactions.application.use_cases.interaction import InteractionService
-from app.modules.catalog.application.use_cases.service_catalog import ServiceCatalogService
-from app.modules.tickets.application.use_cases.ticket import TICKET_TRANSITIONS, TicketService
-from app.modules.ticket_comments.application.use_cases.ticket_comment import TicketCommentService
+from app.modules.tickets.application.use_cases.ticket import (
+    TICKET_TRANSITIONS,
+    TicketService,
+)
+from app.modules.tickets.domain.enums import TicketStatus
+from app.modules.tickets.infrastructure.persistence.models.ticket import Ticket
+from app.modules.tickets.infrastructure.persistence.repositories.ticket import (
+    TicketRepository,
+)
+from app.modules.tickets.presentation.http.schemas.ticket import (
+    TicketCreate,
+    TicketFilters,
+    TicketResponse,
+    TicketUpdate,
+)
 from app.modules.users.application.use_cases.legacy_user_service import UserService
+from app.modules.users.infrastructure.persistence.models.user_model import (
+    User,
+    UserRole,
+)
+from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_legacy_user_repository import (
+    UserRepository,
+)
+from app.shared.crm.application.use_cases.crm_relations import CRMRelations
 
 
 @pytest_asyncio.fixture

@@ -1,0 +1,6 @@
+# Se usan las reglas predeterminadas de la versión fijada en requirements-dev.txt.
+target-version = "py312"
+line-length = 88
+
+# Las revisiones ya integradas de Alembic no se editan.
+extend-exclude = ["migrations/versions"]

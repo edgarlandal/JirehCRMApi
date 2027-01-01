@@ -1,16 +1,31 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
 
-from app.modules.appointments.presentation.http.schemas.appointment import AppointmentCreate, AppointmentUpdate
-from app.modules.contacts.presentation.http.schemas.contact import ContactUpdate
-from app.modules.customers.presentation.http.schemas.customer import CustomerCreate, CustomerFilters, CustomerUpdate
-from app.modules.interactions.presentation.http.schemas.interaction import InteractionUpdate
+from app.modules.appointments.presentation.http.schemas.appointment import (
+    AppointmentCreate,
+    AppointmentUpdate,
+)
 from app.modules.catalog.presentation.http.schemas.service import ServiceUpdate
-from app.modules.tickets.presentation.http.schemas.ticket import TicketCreate, TicketUpdate
-from app.modules.ticket_comments.presentation.http.schemas.ticket_comment import TicketCommentCreate, TicketCommentUpdate
+from app.modules.contacts.presentation.http.schemas.contact import ContactUpdate
+from app.modules.customers.presentation.http.schemas.customer import (
+    CustomerCreate,
+    CustomerFilters,
+    CustomerUpdate,
+)
+from app.modules.interactions.presentation.http.schemas.interaction import (
+    InteractionUpdate,
+)
+from app.modules.ticket_comments.presentation.http.schemas.ticket_comment import (
+    TicketCommentCreate,
+    TicketCommentUpdate,
+)
+from app.modules.tickets.presentation.http.schemas.ticket import (
+    TicketCreate,
+    TicketUpdate,
+)
 
 
 @pytest.mark.parametrize(
@@ -97,7 +112,7 @@ def test_nullable_fields_false_and_lengths():
                 "status": "CLOSED",
             },
         ),
-        (TicketUpdate, {"resolved_at": datetime.now(timezone.utc)}),
+        (TicketUpdate, {"resolved_at": datetime.now(UTC)}),
         (TicketUpdate, {"closed_at": None}),
         (TicketUpdate, {"customer_id": uuid4()}),
         (ContactUpdate, {"customer_id": uuid4()}),
@@ -117,9 +132,9 @@ def test_datetimes_require_timezone_and_normalize_utc():
     with pytest.raises(ValidationError):
         AppointmentUpdate(starts_at="2026-10-23T12:00:00")
     patch = AppointmentUpdate(starts_at="2026-10-23T12:00:00-07:00")
-    assert patch.starts_at == datetime(2026, 10, 23, 19, tzinfo=timezone.utc)
+    assert patch.starts_at == datetime(2026, 10, 23, 19, tzinfo=UTC)
     assert patch.starts_at.utcoffset() == timedelta(0)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with pytest.raises(ValidationError):
         AppointmentCreate(
             customer_id=uuid4(),

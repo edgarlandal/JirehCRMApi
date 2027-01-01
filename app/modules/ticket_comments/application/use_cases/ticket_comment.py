@@ -1,16 +1,18 @@
 from uuid import UUID
 
-from app.modules.ticket_comments.infrastructure.persistence.models.ticket_comment import TicketComment
-from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.modules.ticket_comments.application.dto.ticket_comment import (
     TicketCommentCreate,
     TicketCommentFilters,
     TicketCommentResponse,
     TicketCommentUpdate,
 )
+from app.modules.ticket_comments.infrastructure.persistence.models.ticket_comment import (
+    TicketComment,
+)
+from app.modules.tickets.application.use_cases.ticket import TicketService
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.shared.crm.application.ports.crm_store import CRMStore
 from app.shared.crm.application.use_cases.crm_base import CRMService
-from app.modules.tickets.application.use_cases.ticket import TicketService
 
 
 class TicketCommentService(CRMService[TicketComment]):

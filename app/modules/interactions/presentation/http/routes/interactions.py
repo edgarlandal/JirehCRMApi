@@ -3,8 +3,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.modules.interactions.presentation.http.dependencies import get_interaction_service
 from app.modules.auth.presentation.http.dependencies import ActiveUser
+from app.modules.interactions.application.use_cases.interaction import (
+    InteractionService,
+)
+from app.modules.interactions.presentation.http.dependencies import (
+    get_interaction_service,
+)
 from app.modules.interactions.presentation.http.schemas.interaction import (
     InteractionCreate,
     InteractionFilters,
@@ -12,7 +17,6 @@ from app.modules.interactions.presentation.http.schemas.interaction import (
     InteractionUpdate,
 )
 from app.schemas.pagination import PaginateResponse
-from app.modules.interactions.application.use_cases.interaction import InteractionService
 
 router = APIRouter(prefix="/interactions", tags=["Interaction"])
 InteractionDependency = Annotated[InteractionService, Depends(get_interaction_service)]

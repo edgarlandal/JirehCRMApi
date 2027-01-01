@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -47,7 +47,7 @@ async def api_crm(client, user_token, admin_token, test_user):
             "description": "Offline",
         },
     )
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     interaction = await create(
         "interactions",
         {

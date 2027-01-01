@@ -5,13 +5,15 @@ from fastapi import HTTPException, status
 from loguru import logger
 
 from app.core.config import settings
+from app.modules.auth.infrastructure.persistence.repositories.sqlalchemy_refresh_token_repository import (
+    RefreshTokenRepository,
+)
 from app.modules.auth.infrastructure.security.tokens import (
     create_access_token,
     create_refresh_token,
     decode_acces_token,
     hash_token,
 )
-from app.modules.auth.infrastructure.persistence.repositories.sqlalchemy_refresh_token_repository import RefreshTokenRepository
 from app.modules.users.application.ports.password_hasher import PasswordHasher
 from app.modules.users.domain.repositories.user_repository import UserRepository
 

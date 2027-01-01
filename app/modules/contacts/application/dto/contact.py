@@ -1,9 +1,15 @@
-from typing import Annotated
+from typing import Annotated, ClassVar
 from uuid import UUID
 
 from pydantic import EmailStr, Field
 
-from app.shared.crm.application.dto.crm_base import CRMFilters, CRMInput, CRMPatch, CRMResponse, Name
+from app.shared.crm.application.dto.crm_base import (
+    CRMFilters,
+    CRMInput,
+    CRMPatch,
+    CRMResponse,
+    Name,
+)
 
 
 class ContactCreate(CRMInput):
@@ -17,7 +23,7 @@ class ContactCreate(CRMInput):
 
 
 class ContactUpdate(CRMPatch):
-    nonnullable = {"firstname", "is_active"}
+    nonnullable: ClassVar[set[str]] = {"firstname", "is_active"}
     firstname: Name | None = None
     lastname: Name | None = None
     email: Annotated[EmailStr, Field(max_length=255)] | None = None

@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import ClassVar
 from uuid import UUID
 
 from app.modules.interactions.domain.enums import InteractionChannel
@@ -21,7 +22,7 @@ class InteractionCreate(CRMInput):
 
 
 class InteractionUpdate(CRMPatch):
-    nonnullable = {"channel", "summary", "occurred_at"}
+    nonnullable: ClassVar[set[str]] = {"channel", "summary", "occurred_at"}
     contact_id: UUID | None = None
     channel: InteractionChannel | None = None
     summary: Content | None = None

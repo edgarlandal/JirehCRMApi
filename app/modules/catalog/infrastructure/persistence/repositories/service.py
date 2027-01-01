@@ -1,7 +1,9 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.catalog.infrastructure.persistence.models.service import Service
-from app.shared.crm.infrastructure.persistence.repositories.crm_repository import CRMRepository
+from app.shared.crm.infrastructure.persistence.repositories.crm_repository import (
+    CRMRepository,
+)
 
 
 class ServiceRepository(CRMRepository[Service]):

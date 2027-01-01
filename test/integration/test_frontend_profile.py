@@ -1,4 +1,6 @@
-async def test_admin_can_read_and_update_own_profile(client, admin_token, admin_user, test_user):
+async def test_admin_can_read_and_update_own_profile(
+    client, admin_token, admin_user, test_user
+):
     headers = {"Authorization": f"Bearer {admin_token}"}
     response = await client.get("/api/v1/users/me", headers=headers)
     assert response.status_code == 200

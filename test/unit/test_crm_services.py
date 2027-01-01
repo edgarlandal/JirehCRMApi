@@ -8,13 +8,16 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
-from app.modules.users.infrastructure.persistence.models.user_model import User, UserRole
-from app.modules.customers.presentation.http.schemas.customer import CustomerCreate
-from app.modules.tickets.presentation.http.schemas.ticket import TicketCreate
-from app.shared.crm.application.use_cases.crm_relations import CRMRelations
-from app.modules.customers.application.use_cases.customer import CustomerService
 from app.core.persistence_errors import integrity_conflict
+from app.modules.customers.application.use_cases.customer import CustomerService
+from app.modules.customers.presentation.http.schemas.customer import CustomerCreate
 from app.modules.tickets.application.use_cases.ticket import TicketService
+from app.modules.tickets.presentation.http.schemas.ticket import TicketCreate
+from app.modules.users.infrastructure.persistence.models.user_model import (
+    User,
+    UserRole,
+)
+from app.shared.crm.application.use_cases.crm_relations import CRMRelations
 
 
 def relations_with_readers(*, user: User) -> CRMRelations:

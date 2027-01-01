@@ -47,7 +47,7 @@ flowchart TB
         TC["ticket-comments"]
         H["health · health/ready"]
     end
-    DEP["app/api/dependencies<br/>ensambla servicios y repositorios<br/>comparte AsyncSession por request"]
+    DEP["modules/*/presentation/http/dependencies.py<br/>ensambla servicios y repositorios<br/>comparte AsyncSession por request"]
     subgraph MODULES["Módulos de negocio — presentación / aplicación / infraestructura"]
         AUTHAPP["Auth<br/>registro, login, refresh,<br/>tokens e identidad"]
         USERAPP["Users<br/>accounts, profile, admin"]
@@ -75,7 +75,7 @@ flowchart TB
     H --> DB
 ```
 
-Cada módulo tiene, según su implementación, esquemas y rutas HTTP, lógica de aplicación y adaptadores de persistencia. `app/api/dependencies/` construye los servicios/repositorios con dependencias FastAPI. La sesión se obtiene de `get_async_db`; los repositorios realizan las escrituras y gestionan commit/rollback. La autenticación valida el access token y el usuario activo; los endpoints protegidos aplican rol y reglas de acceso de CRM.
+Cada módulo tiene, según su implementación, esquemas y rutas HTTP, lógica de aplicación y adaptadores de persistencia. El archivo `presentation/http/dependencies.py` de cada módulo construye sus servicios y repositorios con dependencias FastAPI. La sesión se obtiene de `get_async_db`; los repositorios realizan las escrituras y gestionan commit/rollback. La autenticación valida el access token y el usuario activo; los endpoints protegidos aplican rol y reglas de acceso de CRM.
 
 ## Capacidades expuestas
 
@@ -126,11 +126,10 @@ La base se actualiza con Alembic: revisión inicial para `users` y `refresh_toke
 ## Referencias de implementación
 
 - Registro de aplicación y routers: `app/main.py`.
-- Composición de servicios y repositorios: `app/api/dependencies/`.
+- Composición de servicios y repositorios: `app/modules/*/presentation/http/dependencies.py` y `app/shared/crm/presentation/http/dependencies.py`.
 - Configuración de sesión y motor: `app/core/database.py` y `app/core/config.py`.
 - Auth module: `app/modules/auth/`; account management: `app/modules/users/`.
-- `app/api/dependencies/authentication.py` conserva exports de compatibilidad hacia dependencias de `auth`.
-- `app/api/dependencies/authentication.py` conserva exports de compatibilidad hacia dependencias de `auth`.
+- Dependencias de identidad y roles: `app/modules/auth/presentation/http/dependencies.py`.
 - Modelos y repositorios por recurso: `app/modules/*/infrastructure/persistence/`.
 - Servicios del CRM compartidos: `app/shared/crm/`.
 - Despliegue: `docker-compose.yml`, `docker-compose.prod.yml` y `nginx/nginx.conf`.
@@ -173,22 +172,24 @@ sequenceDiagram
     Route-->>Client: JSON + status + X-Request-ID
 ```
 
-El diagrama muestra el flujo común; los endpoints públicos de health y registro no recorren la misma autenticación. La validación de entrada y la conversión de errores se resuelven en FastAPI/Pydantic y los handlers globales. El limitador SlowAPI aplica un límite general y límites específicos en login, refresh y registro; el backend del limitador es Redis si la configuración lo indica.
+El diagrama muestra el flujo común; los endpoints públicos de health y registro no recorren la misma autenticación. La validación de entrada y la conversión de errores se resuelven en FastAPI/Pydantic y los handlers globales. El limitador SlowAPI aplica límites en login, refresh y registro; el límite general está configurado pero no se aplica porque falta `SlowAPIMiddleware`; el backend del limitador es Redis si la configuración lo indica.
 
 ## Límites actuales y observaciones
 
 Esta sección describe el código que existe para orientar mejoras; no implica que cada punto sea un defecto operativo.
 
-- `app/main.py` registra explícitamente los routers. La composición de repositorios y servicios se concentra en `app/api/dependencies/`, fuera de los módulos que los consumen.
+- `app/main.py` registra explícitamente los routers. Cada módulo compone sus repositorios y servicios en `presentation/http/dependencies.py`.
 - Los módulos CRM tienen rutas, esquemas, servicios/casos de uso y repositorios. En varios recursos, las carpetas `domain/` contienen principalmente paquetes vacíos o enums; las reglas de negocio están sobre todo en servicios de aplicación y modelos SQLAlchemy.
 - Parte de la capa de aplicación conoce detalles de transporte: varios servicios levantan `HTTPException`. Los servicios de usuarios y autenticación también importan modelos de persistencia `User`/`UserRole`.
 - La lógica compartida en `shared/crm` evita duplicar alcance, relaciones, paginación y CRUD. `CRMRelations` valida enlaces entre recursos; por ejemplo, comentarios depende de `TicketService` para validar acceso al ticket.
 - Los repositorios gestionan `commit`, `refresh` y `rollback` en cada mutación. Esto mantiene cada escritura como transacción local y no ofrece atomicidad entre varias escrituras independientes.
-- Hay dos superficies de usuarios visibles en el árbol: `app/modules/users/presentation/http/routes/users.py` (montada) y `app/api/routes/users.py` (legacy, no montada por `main.py`). Conviene evitar que evolucionen como APIs paralelas.
+- El módulo `users` conserva un servicio y un repositorio legacy junto a los casos de uso nuevos; véase [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md#deuda-de-la-migración).
 - PostgreSQL es el almacenamiento de negocio y tokens de refresh. Redis se usa para rate limiting, no como caché CRM ni como fuente de datos. No se observa cola de tareas o bus de eventos.
 - El despliegue actual es una sola aplicación API y una sola base PostgreSQL. Uvicorn arranca con cuatro workers en el entrypoint de contenedor. Nginx solo aparece en la composición de producción.
 
 ## Propuesta de mejora
+
+> **Nota (31-12-2026):** esta propuesta se redactó antes de terminar parte de la migración. `app/api/dependencies/` y `app/api/routes/users.py` ya no existen: cada módulo tiene su `presentation/http/dependencies.py`. Las menciones a esos archivos son históricas. Estado vigente en [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md).
 
 La recomendación es conservar el monolito modular y fortalecer sus límites antes de considerar separar servicios. Así se mantienen transacciones y despliegue sencillos mientras crecen las reglas de CRM.
 
@@ -302,6 +303,8 @@ flowchart LR
 El primer resultado esperado es una carpeta `core` más predecible, no una reescritura. Se recomienda hacer cada movimiento en cambios pequeños y conservar rutas, formato de error y comportamiento de autenticación. No es necesario introducir un framework de inyección, microservicios ni un paquete genérico `common`.
 
 ## Propuesta para `app/api/` y los schemas
+
+> La nota de [Propuesta de mejora](#propuesta-de-mejora) también aplica aquí.
 
 La organización actual está parcialmente modularizada: las rutas activas de negocio viven en `modules/*/presentation/http/routes/`, pero composición y dependencias comunes están centralizadas en `app/api/dependencies/`; health vive en `app/api/routes/healthy.py`; y existe `app/api/routes/users.py`, que no se monta desde `main.py`. Además, los archivos `presentation/http/schemas/` de CRM reexportan DTOs que actualmente se definen bajo `application/`. La paginación genérica vive en `app/schemas/pagination.py` y se importa desde rutas y desde aplicación.
 

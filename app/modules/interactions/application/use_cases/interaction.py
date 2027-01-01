@@ -1,12 +1,14 @@
 from uuid import UUID
 
-from app.modules.interactions.infrastructure.persistence.models.interaction import Interaction
-from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.modules.interactions.application.dto.interaction import (
     InteractionCreate,
     InteractionResponse,
     InteractionUpdate,
 )
+from app.modules.interactions.infrastructure.persistence.models.interaction import (
+    Interaction,
+)
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.shared.crm.application.ports.crm_store import CRMStore
 from app.shared.crm.application.use_cases.crm_base import CRMService
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations

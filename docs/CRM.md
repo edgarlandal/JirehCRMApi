@@ -15,7 +15,7 @@ Se implementan modelos, esquemas, repositorios, servicios, migraciones y rutas H
 | `app/modules/ticket_comments/` | Comentarios asociados a tickets |
 | `app/shared/crm/` | Criterios, politicas y contratos comunes |
 
-Cada modulo mantiene DTO/casos de uso en `application/`, modelos/repositorios en `infrastructure/persistence/` y endpoints/esquemas en `presentation/http/`. `app/api/dependencies/` ensambla las dependencias y `app/main.py` monta sus routers.
+Cada modulo mantiene DTO/casos de uso en `application/`, modelos/repositorios en `infrastructure/persistence/` y endpoints/esquemas en `presentation/http/`. `presentation/http/dependencies.py` de cada modulo ensambla las dependencias y `app/main.py` monta sus routers.
 
 `Service` es el modelo del catalogo; `ServiceCatalogService` implementa sus reglas de aplicacion.
 
@@ -51,7 +51,7 @@ Los filtros de los esquemas `Filters` se reciben como query parameters, no como 
 - `Contact` pertenece a un cliente y puede referenciarse desde interacciones, citas y tickets.
 - `Service` puede asociarse con muchos tickets. `Ticket` tiene muchos `TicketComment`.
 - Creadores, autores y responsables referencian al usuario existente. Todas las relaciones usan `back_populates`; las referencias múltiples a usuarios declaran `foreign_keys`.
-- Todas las claves foráneas nuevas usan `ON DELETE RESTRICT`. El ORM usa `passive_deletes="all"`, sin cascadas de eliminación. El borrado físico de registros referenciados falla, incluso con relaciones cargadas. El usuario puede desactivarse mediante la administración existente; intentar borrar un usuario con historial devuelve 409.
+- Todas las claves foráneas nuevas usan `ON DELETE RESTRICT`. El ORM usa `passive_deletes="all"`, sin cascadas de eliminación. El borrado físico de registros referenciados falla, incluso con relaciones cargadas. El usuario puede desactivarse mediante la administración existente; intentar borrar un usuario con historial debería devolver 409, pero actualmente devuelve 500 ([problema 1](ESTADO_ACTUAL.md#prioridad-alta)).
 - Los clientes se archivan con `status=INACTIVE`; servicios y contactos con `is_active=False`. No se ofrecen métodos de eliminación del historial. Se pueden reactivar mediante actualización.
 - Un cliente archivado conserva consultas y modificaciones de recursos existentes, incluidos nuevos comentarios sobre tickets existentes. Para crear contactos, interacciones, citas o tickets nuevos se debe reactivar al cliente.
 - `customer_id` y `ticket_id` son inmutables en las actualizaciones: no se trasladan contactos ni historial a otro cliente/ticket. Se valida la pertenencia del contacto tanto al crear como al actualizar.
@@ -93,11 +93,17 @@ Repetir el estado actual es idempotente. Resolver establece `resolved_at`; cerra
 Cada servicio recibe su repositorio y cada operación pública recibe el usuario autenticado:
 
 ```python
-from app.modules.tickets.infrastructure.persistence.repositories.ticket import TicketRepository
-from app.modules.tickets.presentation.http.schemas.ticket import TicketFilters, TicketUpdate
+from app.modules.tickets.infrastructure.persistence.repositories.ticket import (
+    TicketRepository,
+)
+from app.modules.tickets.presentation.http.schemas.ticket import (
+    TicketFilters,
+    TicketUpdate,
+)
 from app.modules.tickets.application.use_cases.ticket import TicketService
+from app.shared.crm.presentation.http.dependencies import get_crm_relations
 
-service = TicketService(TicketRepository(db))
+service = TicketService(TicketRepository(db), get_crm_relations(db))
 page = await service.get_all(TicketFilters(status="OPEN", limit=20), actor)
 ticket = await service.update(ticket_id, TicketUpdate(priority="HIGH"), actor)
 ```
@@ -150,6 +156,8 @@ docker compose run --rm --no-deps --entrypoint sh -v .:/workspace -w /workspace 
 Este comando instala solo herramientas de prueba en `/tmp` del contenedor efímero y reutiliza las dependencias de aplicación ya instaladas por el Dockerfile. Requiere `postgres` iniciado y acceso al índice de paquetes. No inicia Uvicorn ni ejecuta el entrypoint que migra la base de la aplicación.
 
 ## Resultado de la verificación
+
+> Resultado histórico, anterior a la refactorización del módulo de usuarios. El vigente está en [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md#verificación).
 
 Verificado en la imagen Docker del proyecto con SQLAlchemy 2.0.52, Pydantic 2.13.5, FastAPI 0.141.1 y Alembic 1.19.1:
 

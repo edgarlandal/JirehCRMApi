@@ -43,9 +43,9 @@ async def get_async_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionFactory() as session:
         try:
             yield session
-        except SQLAlchemyError as exc:
+        except SQLAlchemyError:
             raise
-        except Exception as exc:
+        except Exception:
             await session.rollback()
             raise
         finally:

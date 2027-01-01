@@ -1,4 +1,4 @@
-from typing import Any, Generic, TypeVar
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, or_, select
@@ -6,10 +6,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.customers.infrastructure.persistence.models.customer import Customer
-from app.shared.crm.infrastructure.persistence.repositories.base_repository import BaseRepository
 from app.shared.crm.application.queries import CRMFilters
-
-Record = TypeVar("Record")
+from app.shared.crm.infrastructure.persistence.repositories.base_repository import (
+    BaseRepository,
+)
 
 MAX_PAGE_SIZE = 100
 DATE_FILTERS = {
@@ -22,7 +22,7 @@ DATE_FILTERS = {
 }
 
 
-class CRMRepository(BaseRepository[Record], Generic[Record]):
+class CRMRepository[Record](BaseRepository[Record]):
     """Persistence only. The service supplies the authorized customer owner scope.
 
     Responses contain scalar fields; all ORM relationships use lazy='raise'.

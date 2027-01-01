@@ -24,7 +24,7 @@ Es un flujo conceptual: FastAPI resuelve las dependencias y la validación antes
 
 Ejemplo: `POST /api/v1/tickets` recibe los datos, identifica al usuario, verifica su acceso al cliente y las asociaciones del ticket, guarda el registro y devuelve JSON con estado `201`.
 
-`app/main.py` conecta las rutas. `app/api/dependencies/` conecta cada ruta con su servicio, repositorio y sesión de base de datos. Los middleware añaden registros de peticiones, CORS y cabeceras de seguridad.
+`app/main.py` conecta las rutas. `presentation/http/dependencies.py` de cada módulo conecta cada ruta con su servicio, repositorio y sesión de base de datos. Los middleware añaden registros de peticiones, CORS y cabeceras de seguridad.
 
 ## 2. Inicio de sesión y uso del token
 
@@ -93,7 +93,7 @@ Lectura: `||` significa exactamente uno; `o|`, cero o uno; `o{`, cero o muchos. 
 | --- | --- |
 | Recibir la petición | [app/modules/tickets/presentation/http/routes/tickets.py](../app/modules/tickets/presentation/http/routes/tickets.py) |
 | Validar entrada y definir respuesta | [app/modules/tickets/presentation/http/schemas/ticket.py](../app/modules/tickets/presentation/http/schemas/ticket.py) |
-| Aplicar reglas | [app/modules/{customers,contacts,catalog,interactions,appointments,tickets,ticket_comments}/application/use_cases/ticket.py](../app/modules/{customers,contacts,catalog,interactions,appointments,tickets,ticket_comments}/application/use_cases/ticket.py) y [crm_base.py](../app/modules/{customers,contacts,catalog,interactions,appointments,tickets,ticket_comments}/application/use_cases/crm_base.py) |
-| Consultar y guardar | [app/modules/<modulo>/infrastructure/persistence/repositories/ticket.py](../app/modules/<modulo>/infrastructure/persistence/repositories/ticket.py) y [crm_repository.py](../app/modules/<modulo>/infrastructure/persistence/repositories/crm_repository.py) |
-| Definir la tabla | [app/modules/<modulo>/infrastructure/persistence/models/ticket.py](../app/modules/<modulo>/infrastructure/persistence/models/ticket.py) |
+| Aplicar reglas | [app/modules/tickets/application/use_cases/ticket.py](../app/modules/tickets/application/use_cases/ticket.py) y [app/shared/crm/application/use_cases/crm_base.py](../app/shared/crm/application/use_cases/crm_base.py) |
+| Consultar y guardar | [app/modules/tickets/infrastructure/persistence/repositories/ticket.py](../app/modules/tickets/infrastructure/persistence/repositories/ticket.py) y [app/shared/crm/infrastructure/persistence/repositories/crm_repository.py](../app/shared/crm/infrastructure/persistence/repositories/crm_repository.py) |
+| Definir la tabla | [app/modules/tickets/infrastructure/persistence/models/ticket.py](../app/modules/tickets/infrastructure/persistence/models/ticket.py) |
 | Abrir la sesión de base de datos | [app/core/database.py](../app/core/database.py) |

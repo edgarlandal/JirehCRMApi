@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, ClassVar
 from uuid import UUID
 
 from pydantic import Field
@@ -26,7 +26,7 @@ class TicketCreate(CRMInput):
 
 
 class TicketUpdate(CRMPatch):
-    nonnullable = {"subject", "description", "status", "priority"}
+    nonnullable: ClassVar[set[str]] = {"subject", "description", "status", "priority"}
     contact_id: UUID | None = None
     service_id: UUID | None = None
     assigned_to_id: UUID | None = None
