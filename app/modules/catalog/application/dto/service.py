@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, ClassVar
 
 from pydantic import Field
 
@@ -20,7 +20,7 @@ class ServiceCreate(CRMInput):
 
 
 class ServiceUpdate(CRMPatch):
-    nonnullable = {"name", "is_active"}
+    nonnullable: ClassVar[set[str]] = {"name", "is_active"}
     name: Name | None = None
     description: Content | None = None
     category: Annotated[str, Field(min_length=1, max_length=100)] | None = None

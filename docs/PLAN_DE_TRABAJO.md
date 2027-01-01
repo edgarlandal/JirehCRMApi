@@ -108,7 +108,7 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 - [x] **Paso 1.4.** Declarar y configurar Ruff.
   - Commit: `chore: configurar Ruff`
   - Terminado cuando: Ruff está en `requirements-dev.txt` con sus reglas en el repositorio.
-- [ ] **Paso 1.5.** Corregir los avisos existentes de Ruff, sin cambiar comportamiento.
+- [x] **Paso 1.5.** Corregir los avisos existentes de Ruff, sin cambiar comportamiento.
   - Commit: `style: corregir avisos de Ruff`
   - Terminado cuando: Ruff no muestra avisos y la suite sigue en verde.
 - [ ] **Paso 1.6.** Crear la prueba de límites entre capas, con las violaciones actuales en una lista de excepciones.

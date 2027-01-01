@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, ClassVar
 from uuid import UUID
 
 from pydantic import Field
@@ -24,7 +24,7 @@ class CustomerCreate(CRMInput):
 
 
 class CustomerUpdate(CRMPatch):
-    nonnullable = {"name", "customer_type", "status"}
+    nonnullable: ClassVar[set[str]] = {"name", "customer_type", "status"}
     name: Name | None = None
     customer_type: CustomerType | None = None
     status: CustomerStatus | None = None

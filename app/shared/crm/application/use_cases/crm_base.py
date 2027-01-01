@@ -1,4 +1,4 @@
-from typing import Any, Generic, TypeVar
+from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -15,10 +15,8 @@ from app.shared.crm.application.use_cases.crm_access import (
     require_administrator,
 )
 
-Record = TypeVar("Record")
 
-
-class CRMService(Generic[Record]):
+class CRMService[Record]:
     """Common record operations; collaborators own storage and relationship rules."""
 
     response_schema: type[CRMResponse]

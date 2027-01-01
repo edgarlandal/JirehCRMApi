@@ -1,4 +1,4 @@
-from typing import Any, Generic, TypeVar
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, or_, select
@@ -11,8 +11,6 @@ from app.shared.crm.infrastructure.persistence.repositories.base_repository impo
     BaseRepository,
 )
 
-Record = TypeVar("Record")
-
 MAX_PAGE_SIZE = 100
 DATE_FILTERS = {
     "created_from": ("created_at", True),
@@ -24,7 +22,7 @@ DATE_FILTERS = {
 }
 
 
-class CRMRepository(BaseRepository[Record], Generic[Record]):
+class CRMRepository[Record](BaseRepository[Record]):
     """Persistence only. The service supplies the authorized customer owner scope.
 
     Responses contain scalar fields; all ORM relationships use lazy='raise'.

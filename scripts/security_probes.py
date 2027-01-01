@@ -10,7 +10,7 @@ import pytest
 from fastapi import HTTPException
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "test"))
-import conftest  # Configure isolated test environment before app imports.
+import conftest  # noqa: F401 - isolates the environment before app imports.
 
 pytest_plugins = ["conftest"]
 
