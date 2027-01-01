@@ -1,11 +1,18 @@
+import asyncio
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy import event
+from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlalchemy.orm.attributes import set_committed_value
 
+from app.core.database import get_async_db
 from app.core.security import create_jwt_token
 from app.modules.auth.infrastructure.persistence.models.refresh_token_model import (
     RefreshToken,
+)
+from app.modules.auth.infrastructure.persistence.repositories.sqlalchemy_refresh_token_repository import (
+    RefreshTokenRepository,
 )
 
 
@@ -116,3 +123,40 @@ async def test_session_survives_renewals_within_the_same_second(
             "/api/v1/auth/refresh", json={"refresh_token": token["refresh_token"]}
         )
         assert response.status_code == 401
+
+
+async def test_only_one_of_two_simultaneous_renewals_succeeds(
+    client, engine_test, refresh_token_string, monkeypatch
+):
+    if engine_test.dialect.name != "postgresql":
+        pytest.skip("Requiere bloqueos de fila; lo ejecuta verify_crm_migration")
+
+    async def independent_session():
+        async with async_sessionmaker(engine_test, expire_on_commit=False)() as session:
+            yield session
+
+    app = client._transport.app
+    monkeypatch.setitem(app.dependency_overrides, get_async_db, independent_session)
+
+    async def renew(token):
+        return await client.post("/api/v1/auth/refresh", json={"refresh_token": token})
+
+    both_read = asyncio.Barrier(2)
+    get_by_hash = RefreshTokenRepository.get_by_hash
+
+    async def read_together(self, token_hash):
+        token = await get_by_hash(self, token_hash)
+        await both_read.wait()
+        return token
+
+    with monkeypatch.context() as patch:
+        patch.setattr(RefreshTokenRepository, "get_by_hash", read_together)
+        responses = await asyncio.gather(
+            renew(refresh_token_string), renew(refresh_token_string)
+        )
+    winner, loser = sorted(responses, key=lambda response: response.status_code)
+    assert (winner.status_code, loser.status_code) == (200, 401)
+
+    # La reutilización cierra también la sesión que obtuvo la otra petición.
+    response = await renew(winner.json()["refresh_token"])
+    assert response.status_code == 401

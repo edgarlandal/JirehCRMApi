@@ -28,13 +28,13 @@ En los siete módulos CRM, además, los schemas HTTP solo reexportan los DTO y u
 | Restricciones e historial | Cumple | `CHECK`, `RESTRICT` e índices presentes |
 | Consultas acotadas | Cumple | Máximo 100 y orden estable |
 | Errores | Parcial | La aplicación lanza `HTTPException` |
-| Sesiones | No cumple | Rotación sin protección ante concurrencia |
+| Sesiones | Cumple | Tokens únicos y rotación atómica |
 | Límite de peticiones | Parcial | Evadible, y el general no se aplica |
 | Validación de usuarios | Parcial | `UserCreate` no limita longitudes ni rechaza campos desconocidos |
-| Atomicidad | Parcial | Login y refresh guardan en varios commits separados |
+| Atomicidad | Parcial | El login guarda en varios commits separados |
 | Concurrencia | Parcial | Dos ediciones simultáneas de un ticket pueden pisarse |
 | Registro de operaciones sensibles | Parcial | Administración registra; el CRM no registra reasignaciones ni archivados |
-| Pruebas | Parcial | Suite en verde desde la etapa 1; sin ejecutar contra PostgreSQL |
+| Pruebas | Parcial | Suite en verde desde la etapa 1; usuarios y administración sin ejecutar contra PostgreSQL |
 
 ## Forma de trabajo
 
@@ -129,7 +129,7 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 - [x] **Paso 2.2.** Añadir un identificador único a cada token.
   - Commit: `fix(auth): agregar identificador único a los tokens`
   - Terminado cuando: login y refresh en el mismo segundo funcionan.
-- [ ] **Paso 2.3.** Hacer atómica la rotación del refresh token.
+- [x] **Paso 2.3.** Hacer atómica la rotación del refresh token.
   - Commit: `fix(auth): impedir la doble rotación del refresh token`
   - Terminado cuando: de dos renovaciones simultáneas solo una tiene éxito.
 - [ ] **Paso 2.4.** Permitir borrar usuarios con sesiones y rechazar a los que tienen historial.
@@ -386,7 +386,7 @@ Los módulos siguen el orden de sus dependencias, del más simple al más comple
 - [ ] **Paso 12.4.** Crear un caso de uso para login, refresh y logout.
   - Commit: `refactor(auth): dividir el servicio en casos de uso`
   - Terminado cuando: códigos, mensajes y OpenAPI no cambian.
-- [ ] **Paso 12.5.** Guardar login y refresh en una sola transacción.
+- [ ] **Paso 12.5.** Guardar el login en una sola transacción (refresh ya lo hace desde 2.3).
   - Commit: `fix(auth): guardar la sesión en una sola transacción`
   - Terminado cuando: un fallo intermedio no deja datos a medias.
 - [ ] **Paso 12.6.** Retirar `app/core/security.py` y lo que quede sin uso.
@@ -438,7 +438,7 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 
 | Orden | Pantalla | Rutas bajo `/api/v1` | Estado |
 | --- | --- | --- | --- |
-| 1 | Login y sesión | `/auth/login`, `/auth/refresh`, `/auth/logout` | Integrar. Renovación definitiva tras 2.2 y 2.3 |
+| 1 | Login y sesión | `/auth/login`, `/auth/refresh`, `/auth/logout` | Integrar |
 | 2 | Registro y perfil | `/auth/register`, `/users/me` | Integrar. **Eliminar cuenta: esperar a 2.4** |
 | 3 | Catálogo de servicios | `/services` | Integrar |
 | 4 | Clientes: lista, ficha y formulario | `/customers` | Integrar |

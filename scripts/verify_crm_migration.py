@@ -133,6 +133,7 @@ def verify() -> None:
                 sys.executable,
                 "-m",
                 "pytest",
+                "test/integration/test_auth.py",
                 "test/integration/test_crm.py",
                 "test/integration/test_crm_routes.py",
                 "-q",

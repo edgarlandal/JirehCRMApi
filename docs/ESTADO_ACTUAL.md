@@ -1,6 +1,6 @@
 # Estado actual del proyecto
 
-Actualizado el 31 de diciembre de 2026, tras el paso 2.2 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
+Actualizado el 31 de diciembre de 2026, tras el paso 2.3 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
 
 ## Resumen
 
@@ -24,14 +24,15 @@ Migraciones: dos revisiones, un único head (`c7a1e4b92063`).
 
 | Comprobación | Resultado |
 | --- | --- |
-| `test/integration` | 138 pasan |
+| `test/integration` | 138 pasan y 1 se omite: requiere PostgreSQL |
 | `test/unit` y `test/test_logging.py` | 131 pasan |
+| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas; 90 pruebas de autenticación y CRM pasan |
 | `scripts/security_probes.py` | 8 pasan, 6 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
 | Límites entre capas | 59 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
 | OpenAPI generado frente a `docs/openapi.json` | Idénticos |
 
-Las pruebas usan SQLite en memoria. En esta revisión no se ejecutaron PostgreSQL, Docker ni `scripts/verify_crm_migration.py`, ni se comprobó qué revisión tiene la base de la aplicación.
+La suite usa SQLite en memoria; `verify_crm_migration.py` repite autenticación y CRM en una base PostgreSQL desechable. No se comprobó qué revisión tiene la base de la aplicación ni se probó la imagen Docker.
 
 **Sobre las sondas de seguridad.** Cada sonda afirma que una vulnerabilidad *existe*: si falla, el comportamiento ya cambió. Las seis que fallan corresponden a tokens sin `exp`, refresh tokens idénticos en el mismo segundo, contraseñas débiles al editar el perfil, lectura de perfiles ajenos, CORS para `PATCH` y UUID inválidos. Las que pasan incluyen problemas vigentes, recogidos en la sección siguiente.
 
@@ -49,7 +50,6 @@ Las pruebas usan SQLite en memoria. En esta revisión no se ejecutaron PostgreSQ
 5. **Posible agotamiento de conexiones.** Cuatro workers con hasta 30 conexiones cada uno suman 120; PostgreSQL admite 100 por defecto. *Por cálculo.*
 6. **No hay forma prevista de crear el primer administrador.** El registro siempre crea `USER`; hay que editar la base a mano. Además, un administrador puede quitarse su propio rol. *Lo segundo, reproducido.*
 7. **`ENVIROMENT`, `DEBUG`, `DB_ECHO` y `PORT` no tienen efecto.** En consecuencia, `/docs` queda público en producción y la aplicación no envía HSTS (Nginx sí).
-8. **Renovaciones simultáneas.** `mark_as_used` no comprueba que el token siga sin usar, por lo que dos peticiones concurrentes podrían rotarlo dos veces. *Por lectura.*
 
 ### Despliegue
 
