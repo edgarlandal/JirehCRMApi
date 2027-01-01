@@ -10,8 +10,8 @@ from app.modules.catalog.infrastructure.persistence.repositories.sqlalchemy_serv
 from app.modules.contacts.infrastructure.persistence.repositories.contact import (
     ContactRepository,
 )
-from app.modules.customers.infrastructure.persistence.repositories.customer import (
-    CustomerRepository,
+from app.modules.customers.infrastructure.persistence.repositories.sqlalchemy_customer_repository import (
+    SQLAlchemyCustomerRepository,
 )
 from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_user_repository import (
     SQLAlchemyUserRepository,
@@ -23,7 +23,7 @@ def get_crm_relations(
     db: Annotated[AsyncSession, Depends(get_async_db)],
 ) -> CRMRelations:
     return CRMRelations(
-        customers=CustomerRepository(db=db),
+        customers=SQLAlchemyCustomerRepository(db),
         contacts=ContactRepository(db=db),
         users=SQLAlchemyUserRepository(db),
         catalog=SQLAlchemyServiceRepository(db),

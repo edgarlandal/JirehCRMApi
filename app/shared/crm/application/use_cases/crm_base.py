@@ -6,10 +6,7 @@ from app.schemas.pagination import PaginateResponse
 from app.shared.crm.application.dto.crm_base import CRMResponse
 from app.shared.crm.application.ports.crm_store import CRMStore
 from app.shared.crm.application.queries import CRMFilters
-from app.shared.crm.application.use_cases.crm_access import (
-    customer_owner_scope,
-    require_administrator,
-)
+from app.shared.crm.application.use_cases.crm_access import customer_owner_scope
 from app.shared.crm.domain.exceptions import CRMRecordNotFound
 
 
@@ -23,9 +20,6 @@ class CRMService[Record]:
 
     def scope(self, actor: User) -> UUID | None:
         return customer_owner_scope(actor)
-
-    def require_admin(self, actor: User) -> None:
-        require_administrator(actor)
 
     async def get_by_id(self, record_id: UUID, actor: User) -> Record:
         record = await self.repo.get_by_id(record_id, owner_id=self.scope(actor))

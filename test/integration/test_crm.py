@@ -47,11 +47,30 @@ from app.modules.contacts.presentation.http.schemas.contact import (
     ContactFilters,
     ContactUpdate,
 )
-from app.modules.customers.application.use_cases.customer import CustomerService
+from app.modules.customers.application.dto.customer import (
+    CreateCustomer,
+    CustomerChanges,
+)
+from app.modules.customers.application.use_cases.archive_customer import (
+    ArchiveCustomerUseCase,
+)
+from app.modules.customers.application.use_cases.create_customer import (
+    CreateCustomerUseCase,
+)
+from app.modules.customers.application.use_cases.get_customer import GetCustomerUseCase
+from app.modules.customers.application.use_cases.list_customers import (
+    ListCustomersUseCase,
+)
+from app.modules.customers.application.use_cases.update_customer import (
+    UpdateCustomerUseCase,
+)
 from app.modules.customers.domain.enums import CustomerStatus
+from app.modules.customers.domain.repositories.customer_repository import (
+    CustomerCriteria,
+)
 from app.modules.customers.infrastructure.persistence.models.customer import Customer
-from app.modules.customers.infrastructure.persistence.repositories.customer import (
-    CustomerRepository,
+from app.modules.customers.infrastructure.persistence.repositories.sqlalchemy_customer_repository import (
+    SQLAlchemyCustomerRepository,
 )
 from app.modules.customers.presentation.http.schemas.customer import (
     CustomerCreate,
@@ -117,17 +136,51 @@ from app.shared.crm.domain.exceptions import (
 )
 
 
+class CustomerOperations:
+    """Ofrece los casos de uso con la forma de los servicios aún sin migrar."""
+
+    def __init__(self, repo, relations):
+        self.repo = repo
+        self.relations = relations
+
+    async def create(self, data, actor):
+        return await CreateCustomerUseCase(self.repo, self.relations).execute(
+            CreateCustomer(**data.model_dump()), actor
+        )
+
+    async def update(self, record_id, data, actor):
+        return await UpdateCustomerUseCase(self.repo, self.relations).execute(
+            record_id, CustomerChanges(**data.model_dump(exclude_unset=True)), actor
+        )
+
+    async def archive(self, record_id, actor):
+        return await ArchiveCustomerUseCase(self.repo, self.relations).execute(
+            record_id, actor
+        )
+
+    async def get_by_id(self, record_id, actor):
+        return await GetCustomerUseCase(self.repo).execute(record_id, actor)
+
+    async def get_all(self, filters, actor):
+        items, total = await ListCustomersUseCase(self.repo).execute(
+            CustomerCriteria(**filters.model_dump()), actor
+        )
+        return SimpleNamespace(items=items, total=total)
+
+
 @pytest_asyncio.fixture
 async def crm(db_session, test_user, admin_user):
     relations = CRMRelations(
-        customers=CustomerRepository(db_session),
+        customers=SQLAlchemyCustomerRepository(db_session),
         contacts=ContactRepository(db_session),
         users=SQLAlchemyUserRepository(db_session),
         catalog=SQLAlchemyServiceRepository(db_session),
     )
     tickets = TicketService(TicketRepository(db_session), relations)
     services = SimpleNamespace(
-        customer=CustomerService(CustomerRepository(db_session), relations),
+        customer=CustomerOperations(
+            SQLAlchemyCustomerRepository(db_session), relations
+        ),
         contact=ContactService(ContactRepository(db_session), relations),
         interaction=InteractionService(InteractionRepository(db_session), relations),
         appointment=AppointmentService(AppointmentRepository(db_session), relations),
@@ -519,7 +572,7 @@ async def test_archive_preserves_history_and_blocks_new_resources(crm, test_user
 async def test_hard_delete_referenced_records_is_restricted(crm, db_session, resource):
     record = getattr(crm, resource)
     record_id = record.id
-    model = Service if resource == "service" else type(record)
+    model = {"customer": Customer, "service": Service}.get(resource, type(record))
     with pytest.raises(IntegrityError):
         await db_session.execute(delete(model).where(model.id == record_id))
         await db_session.commit()

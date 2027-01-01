@@ -107,7 +107,7 @@ app/modules/<modulo>/
 
 Lo que no lleva `*` es obligatorio. Lo marcado con `*` se crea cuando tiene contenido, siempre con ese nombre y en ese lugar. Si algo no encaja, propón cambiar el estándar para todos los módulos en vez de crear una variante en uno.
 
-`app/modules/users/` es la plantilla, y `app/modules/catalog/` muestra cómo se aplica a un recurso CRM: consúltalos antes de crear o migrar un módulo. En un recurso CRM, los filtros del listado son un `...Criteria` junto al contrato del repositorio, y la edición parcial usa un `TypedDict` con `total=False`, que distingue un campo omitido de uno en `null`. Donde difiera de este esquema, prevalece el esquema.
+`app/modules/users/` es la plantilla, y `app/modules/customers/` muestra cómo se aplica a un recurso CRM con alcance por responsable: consúltalos antes de crear o migrar un módulo. En un recurso CRM, los filtros del listado son un `...Criteria` junto al contrato del repositorio, y la edición parcial usa un `TypedDict` con `total=False`, que distingue un campo omitido de uno en `null`. Su repositorio hereda de `MappedCRMRepository`. Donde difiera de este esquema, prevalece el esquema.
 
 ### Una responsabilidad por pieza
 
@@ -160,7 +160,7 @@ Hoy cada mutación de un repositorio hace su propio `commit`, así que dos escri
 
 ### Código que aún no cumple
 
-Salvo `catalog`, los servicios CRM todavía importan en `application/` el modelo ORM de su recurso y Pydantic, y `auth` importa FastAPI y adaptadores concretos. Es deuda conocida, no un patrón que copiar:
+Salvo `catalog` y `customers`, los servicios CRM todavía importan en `application/` el modelo ORM de su recurso y Pydantic, y `auth` importa FastAPI y adaptadores concretos. Es deuda conocida, no un patrón que copiar:
 
 - **Módulo o caso de uso nuevo:** cumple estas reglas por completo.
 - **Cambio pequeño en un módulo existente:** respeta su estructura actual y no añadas violaciones nuevas.
