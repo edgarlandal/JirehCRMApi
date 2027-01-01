@@ -24,16 +24,18 @@ from app.modules.appointments.presentation.http.schemas.appointment import (
     AppointmentResponse,
     AppointmentUpdate,
 )
-from app.modules.catalog.application.use_cases.service_catalog import (
-    ServiceCatalogService,
+from app.modules.catalog.application.dto.service import CreateService
+from app.modules.catalog.application.use_cases.create_service import (
+    CreateServiceUseCase,
 )
+from app.modules.catalog.application.use_cases.deactivate_service import (
+    DeactivateServiceUseCase,
+)
+from app.modules.catalog.application.use_cases.list_services import ListServicesUseCase
+from app.modules.catalog.domain.repositories.service_repository import ServiceCriteria
 from app.modules.catalog.infrastructure.persistence.models.service import Service
-from app.modules.catalog.infrastructure.persistence.repositories.service import (
-    ServiceRepository,
-)
-from app.modules.catalog.presentation.http.schemas.service import (
-    ServiceCreate,
-    ServiceFilters,
+from app.modules.catalog.infrastructure.persistence.repositories.sqlalchemy_service_repository import (
+    SQLAlchemyServiceRepository,
 )
 from app.modules.contacts.application.use_cases.contact import ContactService
 from app.modules.contacts.infrastructure.persistence.models.contact import Contact
@@ -121,13 +123,12 @@ async def crm(db_session, test_user, admin_user):
         customers=CustomerRepository(db_session),
         contacts=ContactRepository(db_session),
         users=SQLAlchemyUserRepository(db_session),
-        catalog=ServiceRepository(db_session),
+        catalog=SQLAlchemyServiceRepository(db_session),
     )
     tickets = TicketService(TicketRepository(db_session), relations)
     services = SimpleNamespace(
         customer=CustomerService(CustomerRepository(db_session), relations),
         contact=ContactService(ContactRepository(db_session), relations),
-        catalog=ServiceCatalogService(ServiceRepository(db_session)),
         interaction=InteractionService(InteractionRepository(db_session), relations),
         appointment=AppointmentService(AppointmentRepository(db_session), relations),
         ticket=tickets,
@@ -142,9 +143,9 @@ async def crm(db_session, test_user, admin_user):
         ),
         test_user,
     )
-    service = await services.catalog.create(
-        ServiceCreate(name="IT Support"), admin_user
-    )
+    service = await CreateServiceUseCase(
+        SQLAlchemyServiceRepository(db_session)
+    ).execute(CreateService(name="IT Support"), admin_user)
     ticket = await services.ticket.create(
         TicketCreate(
             customer_id=customer.id,
@@ -455,13 +456,18 @@ async def test_ticket_transition_matrix(crm, test_user, db_session, source, targ
 async def test_catalog_permissions_and_disabled_associations(
     crm, test_user, admin_user, db_session
 ):
-    assert (await crm.services.catalog.get_all(ServiceFilters(), test_user)).total == 1
+    services = SQLAlchemyServiceRepository(db_session)
+    _, total = await ListServicesUseCase(services).execute(ServiceCriteria(), test_user)
+    assert total == 1
     with pytest.raises(CRMAccessDenied):
-        await crm.services.catalog.create(ServiceCreate(name="Forbidden"), test_user)
-    await crm.services.catalog.deactivate(crm.service.id, admin_user)
-    assert (
-        await crm.services.catalog.get_all(ServiceFilters(is_active=False), test_user)
-    ).total == 1
+        await CreateServiceUseCase(services).execute(
+            CreateService(name="Forbidden"), test_user
+        )
+    await DeactivateServiceUseCase(services).execute(crm.service.id, admin_user)
+    _, total = await ListServicesUseCase(services).execute(
+        ServiceCriteria(is_active=False), test_user
+    )
+    assert total == 1
     with pytest.raises(CRMInvalidOperation):
         await crm.services.ticket.create(
             TicketCreate(
@@ -484,7 +490,7 @@ async def test_catalog_permissions_and_disabled_associations(
             crm.ticket.id, TicketUpdate(assigned_to_id=crm.outsider.id), test_user
         )
     with pytest.raises(CRMAccessDenied):
-        await crm.services.catalog.get_all(ServiceFilters(), crm.outsider)
+        await ListServicesUseCase(services).execute(ServiceCriteria(), crm.outsider)
 
 
 async def test_archive_preserves_history_and_blocks_new_resources(crm, test_user):
@@ -512,7 +518,8 @@ async def test_archive_preserves_history_and_blocks_new_resources(crm, test_user
 @pytest.mark.parametrize("resource", ["customer", "contact", "service", "ticket"])
 async def test_hard_delete_referenced_records_is_restricted(crm, db_session, resource):
     record = getattr(crm, resource)
-    record_id, model = record.id, type(record)
+    record_id = record.id
+    model = Service if resource == "service" else type(record)
     with pytest.raises(IntegrityError):
         await db_session.execute(delete(model).where(model.id == record_id))
         await db_session.commit()

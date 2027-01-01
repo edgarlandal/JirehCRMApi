@@ -398,6 +398,57 @@ async def test_responses_include_related_names_without_query_per_row(
     assert response.json()["service_name"] is None
 
 
+async def test_catalog_partial_update_and_filters(client, admin_token, user_token):
+    created = []
+    for name, category in (("Soporte", "TI"), ("Cableado 100%", "Redes")):
+        response = await client.post(
+            "/api/v1/services",
+            headers=auth(admin_token),
+            json={"name": name, "category": category, "description": "Detalle"},
+        )
+        assert response.status_code == 201
+        created.append(response.json())
+    support, wiring = created
+
+    response = await client.patch(
+        f"/api/v1/services/{support['id']}",
+        headers=auth(admin_token),
+        json={"description": None, "is_active": False},
+    )
+    assert response.status_code == 200
+    updated = response.json()
+    assert updated["updated_at"] > support["updated_at"]
+    assert updated == {
+        **support,
+        "description": None,
+        "is_active": False,
+        "updated_at": updated["updated_at"],
+    }
+
+    for query, expected in (
+        ({}, [wiring, updated]),
+        ({"limit": 1, "offset": 1}, [updated]),
+        ({"search": "redes"}, [wiring]),
+        ({"search": "%"}, [wiring]),
+        ({"is_active": "false"}, [updated]),
+        ({"created_until": "2020-01-01T00:00:00Z"}, []),
+    ):
+        response = await client.get(
+            "/api/v1/services", params=query, headers=auth(user_token)
+        )
+        assert response.json()["items"] == expected
+
+    for method in ("GET", "PATCH"):
+        response = await client.request(
+            method,
+            f"/api/v1/services/{uuid4()}",
+            headers=auth(admin_token),
+            **({"json": {}} if method == "PATCH" else {}),
+        )
+        assert response.status_code == 404
+        assert response.json() == {"detail": "Resource not found"}
+
+
 async def test_relation_removed_before_saving_returns_conflict(
     client, api_crm, user_token, monkeypatch
 ):

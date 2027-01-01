@@ -17,13 +17,12 @@ class CRMService[Record]:
     """Common record operations; collaborators own storage and relationship rules."""
 
     response_schema: type[CRMResponse]
-    catalog = False
 
     def __init__(self, repo: CRMStore[Record]) -> None:
         self.repo = repo
 
     def scope(self, actor: User) -> UUID | None:
-        return customer_owner_scope(actor, catalog=self.catalog)
+        return customer_owner_scope(actor)
 
     def require_admin(self, actor: User) -> None:
         require_administrator(actor)
