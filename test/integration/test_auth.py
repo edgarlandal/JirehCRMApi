@@ -77,7 +77,7 @@ async def test_login_disabled_user(client, disabled_user):
 async def test_login_and_get_profile(client, test_user):
     response = await client.post(
         "/api/v1/auth/login",
-        data={"username": test_user.email, "password": "Password123!"},
+        data={"username": " Test@Example.COM ", "password": "Password123!"},
     )
     assert response.status_code == 200
     token = response.json()["access_token"]

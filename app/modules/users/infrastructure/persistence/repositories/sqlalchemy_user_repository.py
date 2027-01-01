@@ -55,6 +55,16 @@ class SQLAlchemyUserRepository(UserRepository):
             await self.db.rollback()
             raise
 
+    async def lock_active_admin_ids(self) -> set[UUID]:
+        # El orden fijo evita interbloqueos entre peticiones simultáneas.
+        result = await self.db.scalars(
+            select(UserModel.id)
+            .where(UserModel.role == UserModelRole.ADMIN, UserModel.is_active.is_(True))
+            .order_by(UserModel.id)
+            .with_for_update()
+        )
+        return set(result)
+
     async def get_by_email(self, email: str) -> User | None:
         try:
             result = await self.db.execute(

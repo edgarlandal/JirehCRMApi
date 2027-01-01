@@ -16,3 +16,7 @@ class DuplicateUserEmail(UserDomainError):
 
 class UserHasHistory(UserDomainError):
     pass
+
+
+class LastActiveAdmin(UserDomainError):
+    pass

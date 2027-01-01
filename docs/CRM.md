@@ -52,6 +52,7 @@ Los filtros de los esquemas `Filters` se reciben como query parameters, no como 
 - `Service` puede asociarse con muchos tickets. `Ticket` tiene muchos `TicketComment`.
 - Creadores, autores y responsables referencian al usuario existente. Todas las relaciones usan `back_populates`; las referencias múltiples a usuarios declaran `foreign_keys`.
 - Todas las claves foráneas nuevas usan `ON DELETE RESTRICT`. El ORM usa `passive_deletes="all"`, sin cascadas de eliminación. El borrado físico de registros referenciados falla, incluso con relaciones cargadas. El usuario puede desactivarse mediante la administración existente; borrar un usuario con historial devuelve 409. Sin historial, se elimina junto con sus sesiones: `refresh_token` es la única tabla con `ON DELETE CASCADE`.
+- Siempre queda al menos un administrador activo: borrar, desactivar o quitar el rol al último devuelve 409, también ante peticiones simultáneas.
 - Los clientes se archivan con `status=INACTIVE`; servicios y contactos con `is_active=False`. No se ofrecen métodos de eliminación del historial. Se pueden reactivar mediante actualización.
 - Un cliente archivado conserva consultas y modificaciones de recursos existentes, incluidos nuevos comentarios sobre tickets existentes. Para crear contactos, interacciones, citas o tickets nuevos se debe reactivar al cliente.
 - `customer_id` y `ticket_id` son inmutables en las actualizaciones: no se trasladan contactos ni historial a otro cliente/ticket. Se valida la pertenencia del contacto tanto al crear como al actualizar.

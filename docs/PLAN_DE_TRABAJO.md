@@ -121,7 +121,7 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 
 - **Objetivo:** corregir los defectos conocidos. Cada paso incluye la prueba que reproduce el fallo.
 - **Rama:** `etapa-02-seguridad-e-integridad`
-- **Antes de empezar:** el paso 2.4 incluye una migración; el 2.9 requiere la decisión B.
+- **Antes de empezar:** el paso 2.4 incluye una migración.
 
 - [x] **Paso 2.1.** Responder con JSON ante errores inesperados y quitar `print` y trazas fuera del log.
   - Commit: `fix(core): responder JSON ante errores inesperados`
@@ -141,13 +141,13 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 - [x] **Paso 2.6.** Aplicar el límite general de peticiones.
   - Commit: `fix(security): aplicar el límite general de peticiones`
   - Terminado cuando: la petición 101 en un minuto recibe 429 y health queda excluido.
-- [ ] **Paso 2.7.** Normalizar el correo al iniciar sesión.
+- [x] **Paso 2.7.** Normalizar el correo al iniciar sesión.
   - Commit: `fix(auth): normalizar el correo en el login`
   - Terminado cuando: se entra con mayúsculas o minúsculas.
-- [ ] **Paso 2.8.** Limitar longitudes y rechazar campos desconocidos en el alta de usuarios.
+- [x] **Paso 2.8.** Limitar longitudes y rechazar campos desconocidos en el alta de usuarios.
   - Commit: `fix(users): validar límites en los datos de usuario`
   - Terminado cuando: esos datos devuelven 422.
-- [ ] **Paso 2.9.** Proteger al último administrador activo.
+- [x] **Paso 2.9.** Proteger al último administrador activo.
   - Commit: `fix(users): proteger al último administrador`
   - Terminado cuando: no puede degradarse, desactivarse ni borrarse.
 
@@ -439,7 +439,7 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 | Orden | Pantalla | Rutas bajo `/api/v1` | Estado |
 | --- | --- | --- | --- |
 | 1 | Login y sesión | `/auth/login`, `/auth/refresh`, `/auth/logout` | Integrar |
-| 2 | Registro y perfil | `/auth/register`, `/users/me` | Integrar. Eliminar cuenta: tratar el 409 |
+| 2 | Registro y perfil | `/auth/register`, `/users/me` | Integrar. Nombres hasta 255 caracteres y contraseña de 8 a 128; un campo desconocido devuelve 422. Eliminar cuenta: tratar el 409 |
 | 3 | Catálogo de servicios | `/services` | Integrar |
 | 4 | Clientes: lista, ficha y formulario | `/customers` | Integrar |
 | 5 | Contactos, dentro de la ficha | `/contacts?customer_id=` | Integrar |
@@ -447,13 +447,13 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 | 7 | Agenda y citas | `/appointments?starts_from=&starts_until=` | Integrar. Selector de responsable: véase carencias |
 | 8 | Tickets: lista, detalle y estado | `/tickets` | Integrar. Selector de responsable: véase carencias |
 | 9 | Comentarios del ticket | `/ticket-comments?ticket_id=` | Integrar |
-| 10 | Administración de usuarios | `/admin` | Integrar. Borrar: tratar el 409 y ofrecer desactivar |
+| 10 | Administración de usuarios | `/admin` | Integrar. Borrar: tratar el 409 y ofrecer desactivar. Borrar, desactivar o quitar el rol al último administrador activo también devuelve 409 |
 
 «Integrar» significa que las pruebas de integración de esa parte pasan con SQLite. Falta comprobarlo desde un navegador y contra PostgreSQL.
 
 ### Reglas que el front debe conocer
 
-- **Login:** se envía como formulario (`application/x-www-form-urlencoded`), con el correo en `username`. Credenciales incorrectas devuelven 400, no 401. Hasta 2.7, enviar el correo en minúsculas.
+- **Login:** se envía como formulario (`application/x-www-form-urlencoded`), con el correo en `username`. Credenciales incorrectas devuelven 400, no 401. El correo no distingue mayúsculas.
 - **Tokens:** el de acceso dura 60 minutos y el de renovación 7 días, por defecto. Cada renovación entrega uno nuevo que reemplaza al anterior. Haz una sola renovación a la vez: reutilizar uno viejo cierra la sesión.
 - **Orígenes permitidos por defecto:** `http://localhost:3000` y `http://localhost:5173`.
 - **Listados:** `limit` (máximo 100) y `offset`; responden `items`, `total`, `limit` y `offset`.
@@ -515,6 +515,6 @@ Repetir al terminar cada módulo:
 ## Decisiones pendientes
 
 - **A. Borrado de usuarios.** Resuelta: se elimina la cuenta con sus sesiones; con historial CRM responde 409 y solo puede desactivarse.
-- **B. Administradores (bloquea 2.9).** Recomiendo impedir que el sistema se quede sin ningún administrador activo.
+- **B. Administradores.** Resuelta: siempre queda al menos un administrador activo; borrarlo, desactivarlo o quitarle el rol responde 409.
 - **C. Carencias del front (bloquea la etapa 4).** Recomiendo resolver las 1 y 2 en la etapa 4, antes de migrar módulos.
 - **D. Herramientas (bloquea 1.4).** Aprobar Ruff como dependencia de desarrollo. La integración continua se decidirá al retomar la etapa 13.

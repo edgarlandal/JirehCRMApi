@@ -16,6 +16,7 @@ from app.modules.auth.infrastructure.security.tokens import (
     hash_token,
 )
 from app.modules.users.application.ports.password_hasher import PasswordHasher
+from app.modules.users.domain.policies.email import normalize_email
 from app.modules.users.domain.repositories.user_repository import UserRepository
 
 
@@ -31,7 +32,7 @@ class AuthService:
         self.password_hasher = password_hasher
 
     async def authenticate_user(self, email: str, password: str) -> dict:
-        user = await self.user_repo.get_by_email(email)
+        user = await self.user_repo.get_by_email(normalize_email(email))
 
         if not user or not self.password_hasher.verify(password, user.hashed_password):
             logger.warning(
