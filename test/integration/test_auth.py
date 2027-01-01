@@ -1,6 +1,19 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import event
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.security import create_jwt_token
+from app.modules.auth.infrastructure.persistence.models.refresh_token_model import (
+    RefreshToken,
+)
+
+
+@event.listens_for(RefreshToken, "load")
+@event.listens_for(RefreshToken, "refresh")
+def restore_timezone_lost_by_sqlite(token, *_):
+    if token.expires_at.tzinfo is None:
+        set_committed_value(token, "expires_at", token.expires_at.replace(tzinfo=UTC))
 
 
 async def test_register_user(client):
@@ -66,3 +79,40 @@ async def test_login_and_get_profile(client, test_user):
     )
     assert response.status_code == 200
     assert response.json()["id"] == str(test_user.id)
+
+
+async def test_session_survives_renewals_within_the_same_second(
+    client, test_user, monkeypatch
+):
+    now = datetime.now(UTC)
+
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+
+    monkeypatch.setattr(
+        "app.modules.auth.infrastructure.security.tokens.datetime", FrozenDatetime
+    )
+    response = await client.post(
+        "/api/v1/auth/login",
+        data={"username": test_user.email, "password": "Password123!"},
+    )
+    issued = [response.json()]
+    for _ in range(2):
+        response = await client.post(
+            "/api/v1/auth/refresh",
+            json={"refresh_token": issued[-1]["refresh_token"]},
+        )
+        assert response.status_code == 200, response.text
+        issued.append(response.json())
+
+    for kind in ("access_token", "refresh_token"):
+        assert len({tokens[kind] for tokens in issued}) == 3
+
+    # Un token ya usado sigue cerrando la sesión.
+    for token in (issued[0], issued[-1]):
+        response = await client.post(
+            "/api/v1/auth/refresh", json={"refresh_token": token["refresh_token"]}
+        )
+        assert response.status_code == 401

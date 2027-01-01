@@ -28,13 +28,13 @@ En los siete módulos CRM, además, los schemas HTTP solo reexportan los DTO y u
 | Restricciones e historial | Cumple | `CHECK`, `RESTRICT` e índices presentes |
 | Consultas acotadas | Cumple | Máximo 100 y orden estable |
 | Errores | Parcial | La aplicación lanza `HTTPException` |
-| Sesiones | No cumple | Tokens sin identificador único; rotación sin protección ante concurrencia |
+| Sesiones | No cumple | Rotación sin protección ante concurrencia |
 | Límite de peticiones | Parcial | Evadible, y el general no se aplica |
 | Validación de usuarios | Parcial | `UserCreate` no limita longitudes ni rechaza campos desconocidos |
 | Atomicidad | Parcial | Login y refresh guardan en varios commits separados |
 | Concurrencia | Parcial | Dos ediciones simultáneas de un ticket pueden pisarse |
 | Registro de operaciones sensibles | Parcial | Administración registra; el CRM no registra reasignaciones ni archivados |
-| Pruebas | Parcial | Suite en verde desde la etapa 1; refresh correcto sin cubrir |
+| Pruebas | Parcial | Suite en verde desde la etapa 1; sin ejecutar contra PostgreSQL |
 
 ## Forma de trabajo
 
@@ -126,7 +126,7 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 - [x] **Paso 2.1.** Responder con JSON ante errores inesperados y quitar `print` y trazas fuera del log.
   - Commit: `fix(core): responder JSON ante errores inesperados`
   - Terminado cuando: el cliente recibe un 500 con cuerpo genérico.
-- [ ] **Paso 2.2.** Añadir un identificador único a cada token.
+- [x] **Paso 2.2.** Añadir un identificador único a cada token.
   - Commit: `fix(auth): agregar identificador único a los tokens`
   - Terminado cuando: login y refresh en el mismo segundo funcionan.
 - [ ] **Paso 2.3.** Hacer atómica la rotación del refresh token.

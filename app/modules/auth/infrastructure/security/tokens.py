@@ -1,4 +1,5 @@
 import hashlib
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -17,7 +18,14 @@ def create_jwt_token(
 ) -> str:
     to_encode = data.copy()
     now = datetime.now(UTC)
-    to_encode.update({"exp": now + expire_data, "iat": now, "type": token_type})
+    to_encode.update(
+        {
+            "exp": now + expire_data,
+            "iat": now,
+            "jti": str(uuid.uuid4()),
+            "type": token_type,
+        }
+    )
     return jwt.encode(
         to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM
     )
