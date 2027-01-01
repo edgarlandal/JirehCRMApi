@@ -14,8 +14,16 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.modules.catalog.infrastructure.persistence.models.service import Service
+from app.modules.contacts.infrastructure.persistence.models.contact import Contact
+from app.modules.customers.infrastructure.persistence.models.customer import Customer
 from app.modules.tickets.domain.enums import TicketPriority, TicketStatus
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.shared.crm.infrastructure.persistence.models.crm_base import CRMRecord
+from app.shared.crm.infrastructure.persistence.models.related_names import (
+    person_name,
+    related_name,
+)
 
 
 class Ticket(CRMRecord, Base):
@@ -73,6 +81,16 @@ class Ticket(CRMRecord, Base):
     closed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+    customer_name: Mapped[str] = related_name(Customer.name, Customer, customer_id)
+    contact_name: Mapped[str | None] = related_name(
+        person_name(Contact), Contact, contact_id
+    )
+    service_name: Mapped[str | None] = related_name(Service.name, Service, service_id)
+    assigned_to_name: Mapped[str | None] = related_name(
+        person_name(User), User, assigned_to_id
+    )
+    created_by_name: Mapped[str] = related_name(person_name(User), User, created_by_id)
 
     customer = relationship(
         "Customer", back_populates="tickets", lazy="raise", passive_deletes="all"

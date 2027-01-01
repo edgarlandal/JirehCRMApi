@@ -87,6 +87,20 @@ class SQLAlchemyUserRepository(UserRepository):
         result = await self.db.execute(statement)
         return [to_domain(row) for row in result.scalars().all()], total or 0
 
+    async def get_active(self, skip: int, limit: int) -> tuple[Sequence[User], int]:
+        is_active = UserModel.is_active.is_(True)
+        total = await self.db.scalar(
+            select(func.count()).select_from(UserModel).where(is_active)
+        )
+        result = await self.db.scalars(
+            select(UserModel)
+            .where(is_active)
+            .order_by(UserModel.firstname, UserModel.lastname, UserModel.id)
+            .offset(skip)
+            .limit(limit)
+        )
+        return [to_domain(row) for row in result], total or 0
+
     async def _get_model_by_id(self, user_id: UUID | None) -> UserModel | None:
         if user_id is None:
             return None

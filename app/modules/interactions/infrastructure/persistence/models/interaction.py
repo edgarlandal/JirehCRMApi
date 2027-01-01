@@ -13,8 +13,15 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.modules.contacts.infrastructure.persistence.models.contact import Contact
+from app.modules.customers.infrastructure.persistence.models.customer import Customer
 from app.modules.interactions.domain.enums import InteractionChannel
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.shared.crm.infrastructure.persistence.models.crm_base import CRMRecord
+from app.shared.crm.infrastructure.persistence.models.related_names import (
+    person_name,
+    related_name,
+)
 
 
 class Interaction(CRMRecord, Base):
@@ -45,6 +52,12 @@ class Interaction(CRMRecord, Base):
     occurred_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, index=True
     )
+
+    customer_name: Mapped[str] = related_name(Customer.name, Customer, customer_id)
+    contact_name: Mapped[str | None] = related_name(
+        person_name(Contact), Contact, contact_id
+    )
+    created_by_name: Mapped[str] = related_name(person_name(User), User, created_by_id)
 
     customer = relationship(
         "Customer", back_populates="interactions", lazy="raise", passive_deletes="all"

@@ -48,6 +48,11 @@ class TicketResponse(CRMResponse):
     priority: TicketPriority
     resolved_at: datetime | None
     closed_at: datetime | None
+    customer_name: str
+    contact_name: str | None
+    service_name: str | None
+    assigned_to_name: str | None
+    created_by_name: str
 
 
 class TicketFilters(CRMFilters):

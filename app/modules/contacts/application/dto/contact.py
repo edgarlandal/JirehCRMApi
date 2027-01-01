@@ -40,6 +40,7 @@ class ContactResponse(CRMResponse):
     phone: Annotated[str, Field(min_length=1, max_length=50)] | None
     position: Name | None
     is_active: bool
+    customer_name: str
 
 
 class ContactFilters(CRMFilters):

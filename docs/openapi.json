@@ -499,6 +499,67 @@
         ]
       }
     },
+    "/api/v1/users/assignable": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "List Assignable Users",
+        "operationId": "list_assignable_users_api_v1_users_assignable_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginateResponse_AssignableUserResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/me": {
       "get": {
         "tags": [
@@ -3129,6 +3190,29 @@
               }
             ],
             "title": "Meeting Url"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "assigned_to_name": {
+            "type": "string",
+            "title": "Assigned To Name"
+          },
+          "created_by_name": {
+            "type": "string",
+            "title": "Created By Name"
           }
         },
         "type": "object",
@@ -3146,7 +3230,11 @@
           "ends_at",
           "status",
           "location",
-          "meeting_url"
+          "meeting_url",
+          "customer_name",
+          "contact_name",
+          "assigned_to_name",
+          "created_by_name"
         ],
         "title": "AppointmentResponse"
       },
@@ -3277,6 +3365,25 @@
         "additionalProperties": false,
         "type": "object",
         "title": "AppointmentUpdate"
+      },
+      "AssignableUserResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AssignableUserResponse"
       },
       "Body_login_api_v1_auth_login_post": {
         "properties": {
@@ -3499,6 +3606,10 @@
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
           }
         },
         "type": "object",
@@ -3512,7 +3623,8 @@
           "email",
           "phone",
           "position",
-          "is_active"
+          "is_active",
+          "customer_name"
         ],
         "title": "ContactResponse"
       },
@@ -3964,6 +4076,25 @@
             "type": "string",
             "format": "date-time",
             "title": "Occurred At"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "created_by_name": {
+            "type": "string",
+            "title": "Created By Name"
           }
         },
         "type": "object",
@@ -3976,7 +4107,10 @@
           "created_by_id",
           "channel",
           "summary",
-          "occurred_at"
+          "occurred_at",
+          "customer_name",
+          "contact_name",
+          "created_by_name"
         ],
         "title": "InteractionResponse"
       },
@@ -4077,6 +4211,37 @@
           "offset"
         ],
         "title": "PaginateResponse[AppointmentResponse]"
+      },
+      "PaginateResponse_AssignableUserResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssignableUserResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "PaginateResponse[AssignableUserResponse]"
       },
       "PaginateResponse_ContactResponse_": {
         "properties": {
@@ -4769,6 +4934,47 @@
               }
             ],
             "title": "Closed At"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Name"
+          },
+          "assigned_to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To Name"
+          },
+          "created_by_name": {
+            "type": "string",
+            "title": "Created By Name"
           }
         },
         "type": "object",
@@ -4786,7 +4992,12 @@
           "status",
           "priority",
           "resolved_at",
-          "closed_at"
+          "closed_at",
+          "customer_name",
+          "contact_name",
+          "service_name",
+          "assigned_to_name",
+          "created_by_name"
         ],
         "title": "TicketResponse"
       },

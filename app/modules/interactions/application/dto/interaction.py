@@ -36,6 +36,9 @@ class InteractionResponse(CRMResponse):
     channel: InteractionChannel
     summary: Content
     occurred_at: datetime
+    customer_name: str
+    contact_name: str | None
+    created_by_name: str
 
 
 class InteractionFilters(CRMFilters):

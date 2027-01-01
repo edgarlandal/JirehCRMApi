@@ -185,13 +185,13 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 - **Rama:** `etapa-04-datos-para-el-front`
 - **Antes de empezar:** requiere la decisión C. Va después de la etapa 3 para construirlo ya sobre la base correcta.
 
-- [ ] **Paso 4.1.** Ofrecer la lista mínima de empleados activos: identificador y nombre.
+- [x] **Paso 4.1.** Ofrecer la lista mínima de empleados activos: identificador y nombre.
   - Commit: `feat(users): listar empleados asignables`
   - Terminado cuando: un `USER` puede llenar el selector de responsable sin ver correos ni roles.
-- [ ] **Paso 4.2.** Incluir el nombre de cliente y responsable en los tickets.
+- [x] **Paso 4.2.** Incluir el nombre de cliente y responsable en los tickets.
   - Commit: `feat(tickets): incluir nombres relacionados`
   - Terminado cuando: un listado trae los nombres sin consultas por cada fila.
-- [ ] **Paso 4.3.** Hacer lo mismo en citas, interacciones y contactos.
+- [x] **Paso 4.3.** Hacer lo mismo en citas, interacciones y contactos.
   - Commit: `feat(crm): incluir nombres relacionados en los listados`
   - Terminado cuando: los campos son adicionales y los actuales no cambian.
 
@@ -444,8 +444,8 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 | 4 | Clientes: lista, ficha y formulario | `/customers` | Integrar |
 | 5 | Contactos, dentro de la ficha | `/contacts?customer_id=` | Integrar |
 | 6 | Historial del cliente | `/interactions?customer_id=` | Integrar |
-| 7 | Agenda y citas | `/appointments?starts_from=&starts_until=` | Integrar. Selector de responsable: véase carencias |
-| 8 | Tickets: lista, detalle y estado | `/tickets` | Integrar. Selector de responsable: véase carencias |
+| 7 | Agenda y citas | `/appointments?starts_from=&starts_until=` | Integrar. Selector de responsable: `/users/assignable` |
+| 8 | Tickets: lista, detalle y estado | `/tickets` | Integrar. Selector de responsable: `/users/assignable` |
 | 9 | Comentarios del ticket | `/ticket-comments?ticket_id=` | Integrar |
 | 10 | Administración de usuarios | `/admin` | Integrar. Borrar: tratar el 409 y ofrecer desactivar. Borrar, desactivar o quitar el rol al último administrador activo también devuelve 409 |
 
@@ -457,6 +457,7 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 - **Tokens:** el de acceso dura 60 minutos y el de renovación 7 días, por defecto. Cada renovación entrega uno nuevo que reemplaza al anterior. Haz una sola renovación a la vez: reutilizar uno viejo cierra la sesión.
 - **Orígenes permitidos por defecto:** `http://localhost:3000` y `http://localhost:5173`.
 - **Listados:** `limit` (máximo 100) y `offset`; responden `items`, `total`, `limit` y `offset`.
+- **Nombres relacionados:** contactos, interacciones, citas y tickets incluyen campos `*_name` junto a cada identificador. Son solo de lectura: enviarlos en un alta o edición devuelve 422.
 - **Fechas:** siempre con zona horaria, por ejemplo `2027-01-15T10:00:00Z`.
 - **Edición parcial:** enviar solo lo que cambia. `null` borra un campo opcional y se rechaza en uno obligatorio.
 - **Ticket:** mostrar solo los estados siguientes permitidos, según [CRM.md](CRM.md#estados-de-tickets).
@@ -473,13 +474,11 @@ Los errores tienen cuatro formas; conviene un único intérprete:
 
 ### Carencias que condicionan el diseño
 
-La API todavía no ofrece lo siguiente. Las dos primeras se cubren en la etapa 4; el resto no está programado:
+La API todavía no ofrece lo siguiente, y no está programado:
 
-1. **Lista de empleados para un `USER`.** Solo ADMIN puede consultar usuarios, así que un `USER` no puede llenar el selector de responsable en citas y tickets. Mientras tanto, puede asignarse a sí mismo.
-2. **Nombres en las respuestas.** Devuelven solo identificadores: una lista de tickets trae `customer_id`, no el nombre del cliente. Es la carencia con más impacto en las listas.
-3. **Cambiar o recuperar la contraseña**, y verificar el correo.
-4. **Indicadores para un panel** de inicio.
-5. **Orden configurable** en los listados, y búsqueda por texto en citas e interacciones.
+1. **Cambiar o recuperar la contraseña**, y verificar el correo.
+2. **Indicadores para un panel** de inicio.
+3. **Orden configurable** en los listados, y búsqueda por texto en citas e interacciones.
 
 ### Comprobación por módulo
 
@@ -516,5 +515,5 @@ Repetir al terminar cada módulo:
 
 - **A. Borrado de usuarios.** Resuelta: se elimina la cuenta con sus sesiones; con historial CRM responde 409 y solo puede desactivarse.
 - **B. Administradores.** Resuelta: siempre queda al menos un administrador activo; borrarlo, desactivarlo o quitarle el rol responde 409.
-- **C. Carencias del front (bloquea la etapa 4).** Recomiendo resolver las 1 y 2 en la etapa 4, antes de migrar módulos.
+- **C. Carencias del front.** Resuelta: la etapa 4 añade la lista de empleados y los nombres relacionados.
 - **D. Herramientas (bloquea 1.4).** Aprobar Ruff como dependencia de desarrollo. La integración continua se decidirá al retomar la etapa 13.

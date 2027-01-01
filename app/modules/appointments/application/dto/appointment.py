@@ -66,6 +66,10 @@ class AppointmentResponse(CRMResponse):
     status: AppointmentStatus
     location: Annotated[str, Field(min_length=1, max_length=500)] | None
     meeting_url: str | None
+    customer_name: str
+    contact_name: str | None
+    assigned_to_name: str
+    created_by_name: str
 
 
 class AppointmentFilters(CRMFilters):

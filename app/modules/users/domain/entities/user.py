@@ -20,3 +20,7 @@ class User:
     created_at: datetime | None
     updated_at: datetime | None
     last_login_at: datetime | None = None
+
+    @property
+    def full_name(self) -> str:
+        return f"{self.firstname} {self.lastname}"

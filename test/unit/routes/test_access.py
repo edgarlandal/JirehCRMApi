@@ -11,6 +11,7 @@ PROTECTED_ENDPOINTS = [
     ("GET", "/api/v1/users/me"),
     ("PATCH", "/api/v1/users/me"),
     ("DELETE", "/api/v1/users/me"),
+    ("GET", "/api/v1/users/assignable"),
 ]
 
 
