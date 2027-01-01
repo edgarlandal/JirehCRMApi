@@ -34,7 +34,7 @@ En los siete módulos CRM, además, los schemas HTTP solo reexportan los DTO y u
 | Atomicidad | Parcial | Login y refresh guardan en varios commits separados |
 | Concurrencia | Parcial | Dos ediciones simultáneas de un ticket pueden pisarse |
 | Registro de operaciones sensibles | Parcial | Administración registra; el CRM no registra reasignaciones ni archivados |
-| Pruebas | No cumple | 41 fallan; refresh correcto sin cubrir |
+| Pruebas | Parcial | Suite en verde desde la etapa 1; refresh correcto sin cubrir |
 
 ## Forma de trabajo
 
@@ -111,7 +111,7 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 - [x] **Paso 1.5.** Corregir los avisos existentes de Ruff, sin cambiar comportamiento.
   - Commit: `style: corregir avisos de Ruff`
   - Terminado cuando: Ruff no muestra avisos y la suite sigue en verde.
-- [ ] **Paso 1.6.** Crear la prueba de límites entre capas, con las violaciones actuales en una lista de excepciones.
+- [x] **Paso 1.6.** Crear la prueba de límites entre capas, con las violaciones actuales en una lista de excepciones.
   - Commit: `test: verificar límites entre capas`
   - Terminado cuando: falla ante un import indebido nuevo; la lista solo puede reducirse.
 

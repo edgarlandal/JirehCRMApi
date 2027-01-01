@@ -1,12 +1,12 @@
 # Estado actual del proyecto
 
-Fotografía del 31 de diciembre de 2026, rama `fix/change-architecture`, commit `40af406` más un cambio local sin confirmar (solo orden de imports en `appointments.py`). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
+Actualizado el 31 de diciembre de 2026, al cerrar la etapa 1 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
 
 ## Resumen
 
 - La API está completa para su alcance actual: autenticación, usuarios, administración y siete recursos CRM (27 rutas, 46 operaciones). `docs/openapi.json` coincide con el código.
 - La migración a módulos está casi terminada. Queda código legacy de usuarios y la capa de aplicación del CRM sigue acoplada a FastAPI y SQLAlchemy.
-- **La suite no está en verde: 212 pruebas pasan y 41 fallan.** Las 41 son pruebas de rutas que aún simulan el servicio de usuarios antiguo.
+- **La suite está en verde: 266 pruebas pasan.**
 - **No está lista para producción.** Hay cuatro defectos reproducidos (borrado de usuarios, renovación de sesión, errores inesperados y límite de login evadible), y Nginx tiene un dominio de ejemplo.
 
 ## Estado por módulo
@@ -25,15 +25,13 @@ Migraciones: dos revisiones, un único head (`c7a1e4b92063`).
 | Comprobación | Resultado |
 | --- | --- |
 | `test/integration` | 135 pasan |
-| `test/unit` (sin `routes`) y `test/test_logging.py` | 54 pasan |
-| `test/unit/routes` | 23 pasan, **41 fallan** |
+| `test/unit` y `test/test_logging.py` | 131 pasan |
 | `scripts/security_probes.py` | 9 pasan, 5 fallan (véase abajo) |
-| Ruff | 87 avisos, 49 de orden de imports. Ruff no está en `requirements-dev.txt` ni configurado en el repositorio |
+| Ruff | Sin avisos; configurado en `ruff.toml` |
+| Límites entre capas | 59 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
 | OpenAPI generado frente a `docs/openapi.json` | Idénticos |
 
 Las pruebas usan SQLite en memoria. En esta revisión no se ejecutaron PostgreSQL, Docker ni `scripts/verify_crm_migration.py`, ni se comprobó qué revisión tiene la base de la aplicación.
-
-**Por qué fallan las 41.** `test/unit/routes/conftest.py` sustituye `get_legacy_user_service`, pero las rutas ya usan `get_user_repository` y los casos de uso nuevos. La petición llega a la base de datos, que la prueba prohíbe. El arreglo es sustituir `get_user_repository` en el fixture y adaptar las aserciones.
 
 **Sobre las sondas de seguridad.** Cada sonda afirma que una vulnerabilidad *existe*: si falla, el comportamiento ya cambió. Las cinco que fallan corresponden a tokens sin `exp`, contraseñas débiles al editar el perfil, lectura de perfiles ajenos, CORS para `PATCH` y UUID inválidos. Las que pasan incluyen problemas vigentes, recogidos en la sección siguiente.
 
@@ -73,9 +71,4 @@ Las pruebas usan SQLite en memoria. En esta revisión no se ejecutaron PostgreSQ
 
 ## Siguientes pasos sugeridos
 
-1. Corregir los problemas 1 a 4, cada uno con su prueba.
-2. Actualizar el fixture de `test/unit/routes` y dejar la suite en verde.
-3. Añadir CI con pruebas y `verify_crm_migration` sobre PostgreSQL.
-4. Resolver los puntos 5 a 9 y el despliegue antes de publicar.
-5. Retirar el código legacy y las fachadas.
-6. Continuar el desacoplamiento descrito en [ARQUITECTURA.md](ARQUITECTURA.md).
+El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). Sigue la etapa 2: defectos de seguridad e integridad.

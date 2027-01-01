@@ -70,7 +70,9 @@ presentation ──► application ──► domain ◄── infrastructure
 | `infrastructure/` | Modelos ORM, repositorios, mappers, hashing, tokens, clientes externos | `application`, `domain`, `app/core` y librerías técnicas |
 | `presentation/http/` | Rutas, schemas HTTP, autenticación y traducción de errores | `application` y `domain`; `infrastructure` solo en `dependencies.py` |
 
-FastAPI, SQLAlchemy y los schemas HTTP quedan fuera de `domain/` y `application/`.
+FastAPI, SQLAlchemy, Pydantic y los schemas HTTP quedan fuera de `domain/` y `application/`. Loguru es la única librería externa permitida en `application/`.
+
+`test/unit/test_architecture.py` comprueba esta tabla. Las violaciones actuales figuran en `test/unit/architecture_exceptions.txt`: al corregir una se elimina su línea, y **no se añaden líneas nuevas**.
 
 ### Estructura estándar de un módulo
 
