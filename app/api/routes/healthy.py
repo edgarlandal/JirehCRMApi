@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_db
+from app.core.rate_limit import limiter
 
 router = APIRouter(tags=["Health"])
 
@@ -16,6 +17,7 @@ router = APIRouter(tags=["Health"])
     "/health",
     status_code=status.HTTP_200_OK,
 )
+@limiter.exempt
 async def health_check():
     return {"status": "healthy", "service": "auth-service"}
 

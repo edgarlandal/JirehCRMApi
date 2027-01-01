@@ -32,14 +32,32 @@ class RefreshTokenRepository:
         result = await self.db.execute(query)
         return result.scalars().first()
 
-    async def mark_as_used(self, token_id: str):
-        await self.db.execute(
+    async def rotate(
+        self, current: RefreshToken, new_token_hash: str, expires_at: datetime
+    ) -> bool:
+        """Canjea el token por otro en una transacción; False si ya no es canjeable."""
+        result = await self.db.execute(
             update(RefreshToken)
-            .where(RefreshToken.id == token_id)
+            .where(
+                RefreshToken.id == current.id,
+                RefreshToken.used_at.is_(None),
+                RefreshToken.revoked.is_(False),
+            )
             .values(used_at=datetime.now(UTC), revoked=True)
         )
+        if result.rowcount != 1:
+            return False
 
+        self.db.add(
+            RefreshToken(
+                user_email=current.user_email,
+                token_hash=new_token_hash,
+                family_id=current.family_id,
+                expires_at=expires_at,
+            )
+        )
         await self.db.commit()
+        return True
 
     async def revoke(self, token_hash: str) -> bool:
         stmt = (
@@ -53,6 +71,13 @@ class RefreshTokenRepository:
         return True
 
     async def revoke_family(self, family_id: str):
+        # Espera a una rotación en curso para que el UPDATE incluya su token nuevo.
+        await self.db.execute(
+            select(RefreshToken.id)
+            .where(RefreshToken.family_id == family_id)
+            .order_by(RefreshToken.id)
+            .with_for_update()
+        )
         await self.db.execute(
             update(RefreshToken)
             .where(RefreshToken.family_id == family_id)

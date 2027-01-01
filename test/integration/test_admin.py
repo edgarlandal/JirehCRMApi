@@ -1,12 +1,21 @@
+import asyncio
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.core.security import verify_password
+from app.core.database import get_async_db
+from app.core.security import create_access_token, verify_password
+from app.modules.auth.infrastructure.persistence.models.refresh_token_model import (
+    RefreshToken,
+)
 from app.modules.users.infrastructure.persistence.models.user_model import (
     User,
     UserRole,
+)
+from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_user_repository import (
+    SQLAlchemyUserRepository,
 )
 
 
@@ -57,7 +66,11 @@ async def test_admin_create_duplicate_email(client, admin_headers, test_user):
     [
         {"email": "invalid"},
         {"password": "weak"},
+        {"password": "Aa1" + "x" * 126},
         {"firstname": " "},
+        {"firstname": "x" * 256},
+        {"lastname": "x" * 256},
+        {"role": "admin"},
     ],
 )
 async def test_admin_create_validates_user(client, admin_headers, payload):
@@ -108,6 +121,7 @@ async def test_admin_update_fields(client, admin_headers, test_user, db_session)
         {"role": "owner"},
         {"firstname": " "},
         {"lastname": ""},
+        {"lastname": "x" * 256},
         {"password": "ChangedPassword123!"},
         {"email": "changed@example.com"},
     ],
@@ -140,6 +154,121 @@ async def test_admin_delete_user(client, admin_headers, test_user):
     assert response.content == b""
     response = await client.get(path, headers=admin_headers)
     assert response.status_code == 404
+
+
+@pytest.mark.parametrize("deleted_by", ["admin", "self"])
+@pytest.mark.parametrize("has_history", [False, True])
+async def test_delete_logged_in_user_depends_on_history(
+    client,
+    db_session,
+    test_user,
+    user_token,
+    admin_headers,
+    refresh_token_string,
+    deleted_by,
+    has_history,
+):
+    user_headers = {"Authorization": f"Bearer {user_token}"}
+    path, headers = {
+        "admin": (f"/api/v1/admin/{test_user.id}", admin_headers),
+        "self": ("/api/v1/users/me", user_headers),
+    }[deleted_by]
+    if has_history:
+        response = await client.post(
+            "/api/v1/customers",
+            headers=user_headers,
+            json={"name": "ACME", "customer_type": "COMPANY"},
+        )
+        assert response.status_code == 201
+
+    response = await client.delete(path, headers=headers)
+
+    assert response.status_code == (409 if has_history else 204)
+    if has_history:
+        assert "deactivated" in response.json()["detail"]
+    sessions = await db_session.scalar(select(func.count()).select_from(RefreshToken))
+    assert sessions == (1 if has_history else 0)
+    response = await client.get("/api/v1/users/me", headers=user_headers)
+    assert response.status_code == (200 if has_history else 401)
+
+
+@pytest.mark.parametrize(
+    "method,payload",
+    [
+        ("PATCH", {"role": "user"}),
+        ("PATCH", {"is_active": False}),
+        ("DELETE", None),
+    ],
+)
+@pytest.mark.parametrize("other_admin_is_active", [False, True])
+async def test_last_active_admin_is_protected(
+    client,
+    db_session,
+    admin_headers,
+    admin_user,
+    test_user,
+    method,
+    payload,
+    other_admin_is_active,
+):
+    test_user.role = UserRole.ADMIN
+    test_user.is_active = other_admin_is_active
+    await db_session.commit()
+
+    kwargs = {"json": payload} if payload else {}
+    response = await client.request(
+        method, f"/api/v1/admin/{admin_user.id}", headers=admin_headers, **kwargs
+    )
+
+    if other_admin_is_active:
+        assert response.status_code in (200, 204)
+    else:
+        assert response.status_code == 409
+        response = await client.get("/api/v1/admin", headers=admin_headers)
+        assert response.status_code == 200
+
+
+async def test_two_admins_cannot_demote_each_other_simultaneously(
+    client, engine_test, db_session, admin_headers, admin_user, test_user, monkeypatch
+):
+    if engine_test.dialect.name != "postgresql":
+        pytest.skip("Requiere bloqueos de fila; lo ejecuta verify_crm_migration")
+    test_user.role = UserRole.ADMIN
+    await db_session.commit()
+    other_headers = {
+        "Authorization": f"Bearer {create_access_token({'sub': test_user.email})}"
+    }
+
+    async def independent_session():
+        async with async_sessionmaker(engine_test, expire_on_commit=False)() as session:
+            yield session
+
+    overrides = client._transport.app.dependency_overrides
+    monkeypatch.setitem(overrides, get_async_db, independent_session)
+    both_authorized = asyncio.Barrier(2)
+    lock_active_admin_ids = SQLAlchemyUserRepository.lock_active_admin_ids
+
+    async def lock_together(self):
+        await both_authorized.wait()
+        return await lock_active_admin_ids(self)
+
+    monkeypatch.setattr(
+        SQLAlchemyUserRepository, "lock_active_admin_ids", lock_together
+    )
+    responses = await asyncio.gather(
+        client.patch(
+            f"/api/v1/admin/{test_user.id}",
+            headers=admin_headers,
+            json={"role": "user"},
+        ),
+        client.delete(f"/api/v1/admin/{admin_user.id}", headers=other_headers),
+    )
+
+    assert sorted(response.status_code for response in responses)[1] == 409
+    remaining = await db_session.scalar(
+        select(func.count()).select_from(User).where(User.role == UserRole.ADMIN)
+    )
+    assert remaining == 1
 
 
 @pytest.mark.parametrize("method", ["GET", "PATCH", "DELETE"])

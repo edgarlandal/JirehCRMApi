@@ -5,6 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.modules.users.domain.policies.email import normalize_email
 from app.modules.users.infrastructure.persistence.models.user_model import UserRole
 
 
@@ -16,7 +17,7 @@ class UserBase(BaseModel):
     @field_validator("email")
     @classmethod
     def normalize_email(cls, v: str) -> str:
-        return v.strip().lower()
+        return normalize_email(v)
 
     @field_validator("firstname", "lastname")
     @classmethod
@@ -29,7 +30,11 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    password: str
+    model_config = ConfigDict(extra="forbid")
+
+    firstname: str = Field(max_length=255)
+    lastname: str = Field(max_length=255)
+    password: str = Field(max_length=128)
 
     @field_validator("password")
     @classmethod
@@ -51,8 +56,8 @@ class UserProfileUpdate(BaseModel):
         str_strip_whitespace=True,
     )
 
-    firstname: str | None = Field(default=None, min_length=1)
-    lastname: str | None = Field(default=None, min_length=1)
+    firstname: str | None = Field(default=None, min_length=1, max_length=255)
+    lastname: str | None = Field(default=None, min_length=1, max_length=255)
 
     @field_validator("firstname", "lastname", mode="before")
     @classmethod

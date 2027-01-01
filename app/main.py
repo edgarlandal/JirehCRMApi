@@ -2,11 +2,10 @@ from app.core.logging_config import setup_logging
 
 setup_logging()
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.api.routes import healthy
 from app.core.config import settings
@@ -16,7 +15,7 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
     UnexpectedErrorMiddleware,
 )
-from app.core.rate_limit import limiter
+from app.core.rate_limit import enforce_default_limits, limiter
 from app.modules.appointments.presentation.http.routes.appointments import (
     router as appointments_router,
 )
@@ -69,7 +68,6 @@ def create_app():
     )
 
     app.add_middleware(SecurityHeadersMiddleware)
-    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=["*"])
 
     app.state.limiter = limiter
 
@@ -77,7 +75,9 @@ def create_app():
 
     register_exception_handler(app)
 
-    api_router = APIRouter(prefix="/api/v1")
+    api_router = APIRouter(
+        prefix="/api/v1", dependencies=[Depends(enforce_default_limits)]
+    )
 
     api_router.include_router(healthy.router)
     api_router.include_router(auth_router)

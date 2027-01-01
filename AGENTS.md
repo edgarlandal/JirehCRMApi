@@ -28,12 +28,12 @@ Pregunta y espera una respuesta afirmativa antes de:
 
 ## Trabajo por etapas
 
-El trabajo sigue [docs/PLAN_DE_TRABAJO.md](docs/PLAN_DE_TRABAJO.md): **una etapa es una rama; un paso es un commit**.
+El trabajo sigue [docs/PLAN_DE_TRABAJO.md](docs/PLAN_DE_TRABAJO.md): **una etapa es una rama; una tarea, de uno o varios pasos relacionados, es un commit**.
 
 1. Al empezar una etapa, comprueba que el árbol de trabajo esté limpio y crea su rama desde `main` actualizado. Si hay cambios sin confirmar o la etapa anterior no está integrada, pregunta.
-2. Implementa un solo paso y verifícalo.
+2. Implementa una tarea completa y verifícala.
 3. Entrega el resumen, los archivos modificados, los resultados, los riesgos y el mensaje de commit listo para copiar. Después detente.
-4. Yo reviso y hago el commit y el push. Empieza el paso siguiente cuando lo confirme y el commit aparezca en `git log`.
+4. Yo reviso y hago el commit y el push. Empieza la tarea siguiente cuando lo confirme y el commit aparezca en `git log`.
 
 El mensaje sigue Conventional Commits en español: `tipo(ámbito): descripción` y un cuerpo breve que explica qué cambió y por qué. Un trabajo fuera del plan también usa su propia rama.
 

@@ -17,7 +17,10 @@ class RefreshToken(Base):
     token_hash: Mapped[str] = mapped_column(Text, index=True, nullable=False)
 
     user_email: Mapped[str] = mapped_column(
-        String(255), ForeignKey("users.email"), nullable=False
+        String(255),
+        ForeignKey("users.email", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
     )
 
     family_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)

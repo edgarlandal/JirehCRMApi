@@ -8,7 +8,12 @@ from app.modules.users.application.use_cases.create_user import CreateUserUseCas
 from app.modules.users.application.use_cases.delete_user import DeleteUserUseCase
 from app.modules.users.application.use_cases.get_user import GetUserUseCase
 from app.modules.users.application.use_cases.update_user import UpdateUserUseCase
-from app.modules.users.domain.exceptions import DuplicateUserEmail, UserNotFound
+from app.modules.users.domain.exceptions import (
+    DuplicateUserEmail,
+    LastActiveAdmin,
+    UserHasHistory,
+    UserNotFound,
+)
 from app.modules.users.domain.repositories.user_repository import UserRepository
 from app.modules.users.infrastructure.persistence.models.user_model import (
     User as UserModel,
@@ -86,6 +91,8 @@ async def delete_profile(
         await DeleteUserUseCase(users).execute(actor.id)
     except UserNotFound as exc:
         raise HTTPException(status_code=404, detail="User not found") from exc
+    except (LastActiveAdmin, UserHasHistory) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

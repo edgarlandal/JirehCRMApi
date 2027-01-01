@@ -2,6 +2,7 @@ from app.modules.users.application.dto.user_dto import CreateUser
 from app.modules.users.application.ports.password_hasher import PasswordHasher
 from app.modules.users.domain.entities.user import User, UserRole
 from app.modules.users.domain.exceptions import DuplicateUserEmail
+from app.modules.users.domain.policies.email import normalize_email
 from app.modules.users.domain.repositories.user_repository import UserRepository
 
 
@@ -11,7 +12,7 @@ class CreateUserUseCase:
         self.passwords = passwords
 
     async def execute(self, data: CreateUser) -> User:
-        email = data.email.strip().lower()
+        email = normalize_email(data.email)
         if await self.users.get_by_email(email):
             raise DuplicateUserEmail("Email is registerd")
         return await self.users.create(

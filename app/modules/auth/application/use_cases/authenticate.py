@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import NoReturn
 
 from fastapi import HTTPException, status
 from loguru import logger
@@ -15,6 +16,7 @@ from app.modules.auth.infrastructure.security.tokens import (
     hash_token,
 )
 from app.modules.users.application.ports.password_hasher import PasswordHasher
+from app.modules.users.domain.policies.email import normalize_email
 from app.modules.users.domain.repositories.user_repository import UserRepository
 
 
@@ -30,7 +32,7 @@ class AuthService:
         self.password_hasher = password_hasher
 
     async def authenticate_user(self, email: str, password: str) -> dict:
-        user = await self.user_repo.get_by_email(email)
+        user = await self.user_repo.get_by_email(normalize_email(email))
 
         if not user or not self.password_hasher.verify(password, user.hashed_password):
             logger.warning(
@@ -96,14 +98,7 @@ class AuthService:
             )
 
         if db_token.used_at is not None or db_token.revoked:
-            await self.refresh_repo.revoke_family(db_token.family_id)
-            logger.warning(
-                "refresh_reuse", event="auth.refresh_reuse", reason="sessions_revoked"
-            )
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Security alert: Refresh token reuse detected. All sessions revoked.",
-            )
+            await self._reject_reuse(db_token.family_id)
 
         if db_token.expires_at < datetime.now(UTC):
             raise HTTPException(
@@ -121,8 +116,6 @@ class AuthService:
                 detail="User not found or inactive",
             )
 
-        await self.refresh_repo.mark_as_used(db_token.id)
-
         new_access_token = create_access_token(data={"sub": user.email})
         new_refresh_token = create_refresh_token(
             data={"sub": user.email, "family_id": db_token.family_id}
@@ -132,12 +125,10 @@ class AuthService:
             days=settings.REFRESH_TOKEN_EXPIRE_DAYS
         )
 
-        await self.refresh_repo.create(
-            user_email=user.email,
-            token_hash=hash_token(new_refresh_token),
-            family_id=db_token.family_id,
-            expires_at=expires_at,
-        )
+        if not await self.refresh_repo.rotate(
+            db_token, hash_token(new_refresh_token), expires_at
+        ):
+            await self._reject_reuse(db_token.family_id)
 
         logger.info(
             "refresh_succeeded", event="auth.refresh_succeeded", user_id=str(user.id)
@@ -147,6 +138,16 @@ class AuthService:
             "refresh_token": new_refresh_token,
             "token_type": "bearer",
         }
+
+    async def _reject_reuse(self, family_id: str) -> NoReturn:
+        await self.refresh_repo.revoke_family(family_id)
+        logger.warning(
+            "refresh_reuse", event="auth.refresh_reuse", reason="sessions_revoked"
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Security alert: Refresh token reuse detected. All sessions revoked.",
+        )
 
     async def logout(self, refresh_token: str) -> None:
         hashed_rt = hash_token(refresh_token)

@@ -13,6 +13,7 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       REDIS_URL: redis://redis:6379/0
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:?Set the Nginx address or network in .env.production}
     depends_on:
       postgres:
         condition: service_healthy
