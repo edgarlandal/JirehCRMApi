@@ -4,8 +4,12 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_db
-from app.modules.ticket_comments.application.use_cases.ticket_comment import TicketCommentService
-from app.modules.ticket_comments.infrastructure.persistence.repositories.ticket_comment import TicketCommentRepository
+from app.modules.ticket_comments.application.use_cases.ticket_comment import (
+    TicketCommentService,
+)
+from app.modules.ticket_comments.infrastructure.persistence.repositories.ticket_comment import (
+    TicketCommentRepository,
+)
 from app.modules.tickets.application.use_cases.ticket import TicketService
 from app.modules.tickets.presentation.http.dependencies import get_ticket_service
 

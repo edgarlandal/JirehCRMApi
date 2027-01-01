@@ -2,12 +2,12 @@ from uuid import UUID
 
 from fastapi import HTTPException
 
-from app.modules.appointments.domain.datetime_utils import normalize_utc
 from app.modules.appointments.application.dto.appointment import (
     AppointmentCreate,
     AppointmentResponse,
     AppointmentUpdate,
 )
+from app.modules.appointments.domain.datetime_utils import normalize_utc
 from app.modules.appointments.infrastructure.persistence.models.appointment import (
     Appointment,
 )

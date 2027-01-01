@@ -4,8 +4,12 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_db
-from app.modules.catalog.application.use_cases.service_catalog import ServiceCatalogService
-from app.modules.catalog.infrastructure.persistence.repositories.service import ServiceRepository
+from app.modules.catalog.application.use_cases.service_catalog import (
+    ServiceCatalogService,
+)
+from app.modules.catalog.infrastructure.persistence.repositories.service import (
+    ServiceRepository,
+)
 
 
 def get_service_repository(

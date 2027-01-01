@@ -93,8 +93,13 @@ Repetir el estado actual es idempotente. Resolver establece `resolved_at`; cerra
 Cada servicio recibe su repositorio y cada operación pública recibe el usuario autenticado:
 
 ```python
-from app.modules.tickets.infrastructure.persistence.repositories.ticket import TicketRepository
-from app.modules.tickets.presentation.http.schemas.ticket import TicketFilters, TicketUpdate
+from app.modules.tickets.infrastructure.persistence.repositories.ticket import (
+    TicketRepository,
+)
+from app.modules.tickets.presentation.http.schemas.ticket import (
+    TicketFilters,
+    TicketUpdate,
+)
 from app.modules.tickets.application.use_cases.ticket import TicketService
 from app.shared.crm.presentation.http.dependencies import get_crm_relations
 

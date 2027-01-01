@@ -1,5 +1,5 @@
 import hashlib
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 import jwt
@@ -16,7 +16,7 @@ def create_jwt_token(
     data: dict, expire_data: timedelta, token_type: Literal["access", "refresh"]
 ) -> str:
     to_encode = data.copy()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     to_encode.update({"exp": now + expire_data, "iat": now, "type": token_type})
     return jwt.encode(
         to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM

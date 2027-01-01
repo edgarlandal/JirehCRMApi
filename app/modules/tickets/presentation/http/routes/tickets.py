@@ -3,11 +3,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.modules.tickets.presentation.http.dependencies import get_ticket_service
 from app.modules.auth.presentation.http.dependencies import ActiveUser
-from app.schemas.pagination import PaginateResponse
-from app.modules.tickets.presentation.http.schemas.ticket import TicketCreate, TicketFilters, TicketResponse, TicketUpdate
 from app.modules.tickets.application.use_cases.ticket import TicketService
+from app.modules.tickets.presentation.http.dependencies import get_ticket_service
+from app.modules.tickets.presentation.http.schemas.ticket import (
+    TicketCreate,
+    TicketFilters,
+    TicketResponse,
+    TicketUpdate,
+)
+from app.schemas.pagination import PaginateResponse
 
 router = APIRouter(prefix="/tickets", tags=["Ticket"])
 TicketDependency = Annotated[TicketService, Depends(get_ticket_service)]

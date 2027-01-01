@@ -4,13 +4,16 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
-from app.modules.users.infrastructure.persistence.models.user_model import User
-from app.shared.crm.application.queries import CRMFilters
-from app.shared.crm.application.dto.crm_base import CRMResponse
-from app.schemas.pagination import PaginateResponse
-from app.shared.crm.application.ports.crm_store import CRMStore
-from app.shared.crm.application.use_cases.crm_access import customer_owner_scope, require_administrator
 from app.core.persistence_errors import integrity_conflict
+from app.modules.users.infrastructure.persistence.models.user_model import User
+from app.schemas.pagination import PaginateResponse
+from app.shared.crm.application.dto.crm_base import CRMResponse
+from app.shared.crm.application.ports.crm_store import CRMStore
+from app.shared.crm.application.queries import CRMFilters
+from app.shared.crm.application.use_cases.crm_access import (
+    customer_owner_scope,
+    require_administrator,
+)
 
 Record = TypeVar("Record")
 

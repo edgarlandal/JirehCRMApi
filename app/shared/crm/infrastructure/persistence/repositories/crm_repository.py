@@ -6,8 +6,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.customers.infrastructure.persistence.models.customer import Customer
-from app.shared.crm.infrastructure.persistence.repositories.base_repository import BaseRepository
 from app.shared.crm.application.queries import CRMFilters
+from app.shared.crm.infrastructure.persistence.repositories.base_repository import (
+    BaseRepository,
+)
 
 Record = TypeVar("Record")
 

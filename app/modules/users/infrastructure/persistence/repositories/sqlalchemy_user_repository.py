@@ -14,6 +14,8 @@ from app.modules.users.infrastructure.persistence.mappers.user_mapper import (
 )
 from app.modules.users.infrastructure.persistence.models.user_model import (
     UserModel,
+)
+from app.modules.users.infrastructure.persistence.models.user_model import (
     UserRole as UserModelRole,
 )
 
@@ -48,7 +50,9 @@ class SQLAlchemyUserRepository(UserRepository):
 
     async def get_by_email(self, email: str) -> User | None:
         try:
-            result = await self.db.execute(select(UserModel).where(UserModel.email == email))
+            result = await self.db.execute(
+                select(UserModel).where(UserModel.email == email)
+            )
             model = result.scalar_one_or_none()
             return to_domain(model) if model else None
         except SQLAlchemyError:
@@ -61,7 +65,12 @@ class SQLAlchemyUserRepository(UserRepository):
 
     async def get_all(self, skip: int, limit: int) -> tuple[Sequence[User], int]:
         total = await self.db.scalar(select(func.count()).select_from(UserModel))
-        statement = select(UserModel).order_by(UserModel.created_at, UserModel.id).offset(skip).limit(limit)
+        statement = (
+            select(UserModel)
+            .order_by(UserModel.created_at, UserModel.id)
+            .offset(skip)
+            .limit(limit)
+        )
         result = await self.db.execute(statement)
         return [to_domain(row) for row in result.scalars().all()], total or 0
 
@@ -69,7 +78,9 @@ class SQLAlchemyUserRepository(UserRepository):
         if user_id is None:
             return None
         try:
-            result = await self.db.execute(select(UserModel).where(UserModel.id == user_id))
+            result = await self.db.execute(
+                select(UserModel).where(UserModel.id == user_id)
+            )
             return result.scalar_one_or_none()
         except SQLAlchemyError:
             await self.db.rollback()

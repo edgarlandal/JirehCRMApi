@@ -20,9 +20,11 @@ async def test_get_paginated(client, admin_token, test_user):
 
 
 async def test_update_user_crud(client, admin_token, test_user, db_session):
-    response = await client.patch(f"/api/v1/admin/{test_user.id}",
+    response = await client.patch(
+        f"/api/v1/admin/{test_user.id}",
         headers={"Authorization": f"Bearer {admin_token}"},
-        json={"firstname": "Updated", "lastname": "Name"})
+        json={"firstname": "Updated", "lastname": "Name"},
+    )
     assert response.status_code == 200
     assert response.json()["firstname"] == "Updated"
     assert response.json()["lastname"] == "Name"

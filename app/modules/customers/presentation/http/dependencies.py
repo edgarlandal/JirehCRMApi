@@ -5,7 +5,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_db
 from app.modules.customers.application.use_cases.customer import CustomerService
-from app.modules.customers.infrastructure.persistence.repositories.customer import CustomerRepository
+from app.modules.customers.infrastructure.persistence.repositories.customer import (
+    CustomerRepository,
+)
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
 from app.shared.crm.presentation.http.dependencies import get_crm_relations
 

@@ -13,8 +13,8 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
-from app.shared.crm.infrastructure.persistence.models.crm_base import CRMRecord
 from app.modules.interactions.domain.enums import InteractionChannel
+from app.shared.crm.infrastructure.persistence.models.crm_base import CRMRecord
 
 
 class Interaction(CRMRecord, Base):

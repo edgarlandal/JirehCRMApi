@@ -3,9 +3,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.modules.contacts.presentation.http.dependencies import get_contact_service
 from app.modules.auth.presentation.http.dependencies import ActiveUser
 from app.modules.contacts.application.use_cases.contact import ContactService
+from app.modules.contacts.presentation.http.dependencies import get_contact_service
 from app.modules.contacts.presentation.http.schemas.contact import (
     ContactCreate,
     ContactFilters,

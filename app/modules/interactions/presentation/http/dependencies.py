@@ -4,8 +4,12 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_db
-from app.modules.interactions.application.use_cases.interaction import InteractionService
-from app.modules.interactions.infrastructure.persistence.repositories.interaction import InteractionRepository
+from app.modules.interactions.application.use_cases.interaction import (
+    InteractionService,
+)
+from app.modules.interactions.infrastructure.persistence.repositories.interaction import (
+    InteractionRepository,
+)
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
 from app.shared.crm.presentation.http.dependencies import get_crm_relations
 

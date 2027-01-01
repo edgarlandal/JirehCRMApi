@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from typing import Annotated, ClassVar
 from uuid import UUID
 
@@ -15,7 +15,7 @@ from app.schemas.pagination import PaginationParams
 
 
 def as_utc(value: datetime) -> datetime:
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 UTCDateTime = Annotated[AwareDatetime, AfterValidator(as_utc)]

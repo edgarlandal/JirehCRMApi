@@ -1,7 +1,7 @@
 """Historical security probes assert observed vulnerabilities; not a release gate."""
 
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -53,7 +53,7 @@ def test_observed_signed_token_without_exp_accepted():
 
 def test_observed_refresh_token_collision_in_same_second():
     with patch("app.core.security.datetime") as clock:
-        clock.now.return_value = datetime(2026, 9, 10, tzinfo=timezone.utc)
+        clock.now.return_value = datetime(2026, 9, 10, tzinfo=UTC)
         first = create_refresh_token(
             {"sub": "audit@example.com", "family_id": "same-session"}
         )

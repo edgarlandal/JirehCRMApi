@@ -5,7 +5,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_db
 from app.modules.tickets.application.use_cases.ticket import TicketService
-from app.modules.tickets.infrastructure.persistence.repositories.ticket import TicketRepository
+from app.modules.tickets.infrastructure.persistence.repositories.ticket import (
+    TicketRepository,
+)
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
 from app.shared.crm.presentation.http.dependencies import get_crm_relations
 

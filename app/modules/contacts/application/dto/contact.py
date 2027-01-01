@@ -3,7 +3,13 @@ from uuid import UUID
 
 from pydantic import EmailStr, Field
 
-from app.shared.crm.application.dto.crm_base import CRMFilters, CRMInput, CRMPatch, CRMResponse, Name
+from app.shared.crm.application.dto.crm_base import (
+    CRMFilters,
+    CRMInput,
+    CRMPatch,
+    CRMResponse,
+    Name,
+)
 
 
 class ContactCreate(CRMInput):

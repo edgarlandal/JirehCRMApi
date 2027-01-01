@@ -12,8 +12,8 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
-from app.shared.crm.infrastructure.persistence.models.crm_base import CRMRecord
 from app.modules.customers.domain.enums import CustomerStatus, CustomerType
+from app.shared.crm.infrastructure.persistence.models.crm_base import CRMRecord
 
 
 class Customer(CRMRecord, Base):

@@ -4,7 +4,10 @@ import pytest
 from sqlalchemy import select
 
 from app.core.security import verify_password
-from app.modules.users.infrastructure.persistence.models.user_model import User, UserRole
+from app.modules.users.infrastructure.persistence.models.user_model import (
+    User,
+    UserRole,
+)
 
 
 @pytest.fixture
@@ -42,15 +45,21 @@ async def test_admin_create_and_read_user(client, admin_headers, db_session):
 
 async def test_admin_create_duplicate_email(client, admin_headers, test_user):
     response = await client.post(
-        "/api/v1/admin", headers=admin_headers,
+        "/api/v1/admin",
+        headers=admin_headers,
         json=user_payload(email=test_user.email),
     )
     assert response.status_code == 400
 
 
-@pytest.mark.parametrize("payload", [
-    {"email": "invalid"}, {"password": "weak"}, {"firstname": " "},
-])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"email": "invalid"},
+        {"password": "weak"},
+        {"firstname": " "},
+    ],
+)
 async def test_admin_create_validates_user(client, admin_headers, payload):
     response = await client.post(
         "/api/v1/admin", headers=admin_headers, json=user_payload(**payload)
@@ -60,9 +69,14 @@ async def test_admin_create_validates_user(client, admin_headers, payload):
 
 async def test_admin_update_fields(client, admin_headers, test_user, db_session):
     response = await client.patch(
-        f"/api/v1/admin/{test_user.id}", headers=admin_headers,
-        json={"firstname": " Updated ", "role": "admin",
-              "is_active": False, "is_verified": True},
+        f"/api/v1/admin/{test_user.id}",
+        headers=admin_headers,
+        json={
+            "firstname": " Updated ",
+            "role": "admin",
+            "is_active": False,
+            "is_verified": True,
+        },
     )
     assert response.status_code == 200
     await db_session.refresh(test_user)
@@ -73,7 +87,8 @@ async def test_admin_update_fields(client, admin_headers, test_user, db_session)
     assert test_user.is_verified is True
     assert verify_password("Password123!", test_user.hashed_password)
     response = await client.patch(
-        f"/api/v1/admin/{test_user.id}", headers=admin_headers,
+        f"/api/v1/admin/{test_user.id}",
+        headers=admin_headers,
         json={"role": "user", "is_active": True, "is_verified": False},
     )
     assert response.status_code == 200
@@ -82,12 +97,21 @@ async def test_admin_update_fields(client, admin_headers, test_user, db_session)
     assert response.json()["is_verified"] is False
 
 
-@pytest.mark.parametrize("payload", [
-    {"firstname": None}, {"lastname": None}, {"role": None},
-    {"is_active": None}, {"is_verified": None}, {"role": "owner"},
-    {"firstname": " "}, {"lastname": ""},
-    {"password": "ChangedPassword123!"}, {"email": "changed@example.com"},
-])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"firstname": None},
+        {"lastname": None},
+        {"role": None},
+        {"is_active": None},
+        {"is_verified": None},
+        {"role": "owner"},
+        {"firstname": " "},
+        {"lastname": ""},
+        {"password": "ChangedPassword123!"},
+        {"email": "changed@example.com"},
+    ],
+)
 async def test_admin_update_rejects_invalid_fields(
     client, admin_headers, test_user, db_session, payload
 ):
@@ -120,7 +144,9 @@ async def test_admin_delete_user(client, admin_headers, test_user):
 
 @pytest.mark.parametrize("method", ["GET", "PATCH", "DELETE"])
 @pytest.mark.parametrize("user_id,expected", [("invalid", 422), (str(uuid4()), 404)])
-async def test_admin_invalid_or_missing_user(client, admin_headers, method, user_id, expected):
+async def test_admin_invalid_or_missing_user(
+    client, admin_headers, method, user_id, expected
+):
     kwargs = {"json": {"firstname": "Updated"}} if method == "PATCH" else {}
     response = await client.request(
         method, f"/api/v1/admin/{user_id}", headers=admin_headers, **kwargs
@@ -128,11 +154,16 @@ async def test_admin_invalid_or_missing_user(client, admin_headers, method, user
     assert response.status_code == expected
 
 
-@pytest.mark.parametrize("method,path,payload", [
-    ("GET", "", None), ("POST", "", user_payload()),
-    ("GET", "/{id}", None), ("PATCH", "/{id}", {"role": "admin"}),
-    ("DELETE", "/{id}", None),
-])
+@pytest.mark.parametrize(
+    "method,path,payload",
+    [
+        ("GET", "", None),
+        ("POST", "", user_payload()),
+        ("GET", "/{id}", None),
+        ("PATCH", "/{id}", {"role": "admin"}),
+        ("DELETE", "/{id}", None),
+    ],
+)
 @pytest.mark.parametrize("authenticated", [False, True])
 async def test_admin_requires_admin_role(
     client, test_user, user_token, method, path, payload, authenticated
@@ -140,22 +171,34 @@ async def test_admin_requires_admin_role(
     headers = {"Authorization": f"Bearer {user_token}"} if authenticated else {}
     kwargs = {"json": payload} if payload is not None else {}
     response = await client.request(
-        method, "/api/v1/admin" + path.format(id=test_user.id), headers=headers, **kwargs
+        method,
+        "/api/v1/admin" + path.format(id=test_user.id),
+        headers=headers,
+        **kwargs,
     )
     assert response.status_code == (403 if authenticated else 401)
 
 
-async def test_disabled_admin_cannot_list_users(client, admin_headers, admin_user, db_session):
+async def test_disabled_admin_cannot_list_users(
+    client, admin_headers, admin_user, db_session
+):
     admin_user.is_active = False
     await db_session.commit()
     response = await client.get("/api/v1/admin", headers=admin_headers)
     assert response.status_code == 400
 
 
-@pytest.mark.parametrize("payload", [
-    {"role": "admin"}, {"is_active": False}, {"is_verified": True},
-])
-async def test_normal_profile_rejects_admin_fields(client, user_token, test_user, payload):
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"role": "admin"},
+        {"is_active": False},
+        {"is_verified": True},
+    ],
+)
+async def test_normal_profile_rejects_admin_fields(
+    client, user_token, test_user, payload
+):
     headers = {"Authorization": f"Bearer {user_token}"}
     response = await client.patch("/api/v1/users/me", headers=headers, json=payload)
     assert response.status_code == 422
