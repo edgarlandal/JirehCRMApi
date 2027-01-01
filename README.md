@@ -2,6 +2,8 @@
 
 Copia independiente de la API de JobList que conserva autenticación, usuarios, administración e infraestructura compartida, y excluye completamente jobs y skills. El código conservado se reutiliza del proyecto fuente; los cambios se limitan a retirar referencias excluidas y preparar esta copia para una base de datos propia.
 
+> **Estado del proyecto:** consulta [docs/ESTADO_ACTUAL.md](docs/ESTADO_ACTUAL.md) para el avance, los resultados de pruebas y los problemas conocidos.
+
 ## Requisitos
 
 - Python 3.12
