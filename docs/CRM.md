@@ -65,7 +65,7 @@ El catálogo es consultable por todos los usuarios activos y administrable solo 
 
 Los servicios aplican el alcance de acceso en SQL antes de obtener un registro y antes de contar/paginar. UUID inexistentes o fuera de alcance devuelven 404. Los comentarios se consultan mediante un join a ticket y cliente; crear o listar por ticket valida primero el acceso al ticket.
 
-Los responsables deben existir y estar activos al asignarse. Las nuevas asociaciones requieren contactos y servicios activos; desactivar uno no invalida asociaciones históricas. Los autores/creadores provienen exclusivamente de `actor.id`.
+Los responsables deben existir y estar activos al asignarse. `GET /api/v1/users/assignable` lista a cualquier usuario activo los candidatos, ordenados por nombre y solo con `id` y `name`. Las nuevas asociaciones requieren contactos y servicios activos; desactivar uno no invalida asociaciones históricas. Los autores/creadores provienen exclusivamente de `actor.id`.
 
 Los textos se recortan y validan: nombres y asuntos hasta 255 caracteres, contenido hasta 20 000, identificador fiscal 64, teléfono 50, categoría 100, ubicación 500 y URL 2048. Se validan correos y URLs HTTP/HTTPS. No se impone unicidad comercial a nombres o identificadores fiscales sin una regla de negocio explícita.
 
@@ -111,7 +111,7 @@ ticket = await service.update(ticket_id, TicketUpdate(priority="HIGH"), actor)
 
 Los filtros incluyen, según entidad, cliente, contacto, servicio, responsable, estado, prioridad, actividad, canal y fechas. Las fechas de filtro son inclusivas. La búsqueda textual es una subcadena literal; `%` y `_` se escapan. El orden es `created_at DESC, id DESC`, con `offset`, límite inicial 20 y máximo 100. El total corresponde al mismo alcance y filtros.
 
-Las respuestas contienen campos escalares y UUID, sin colecciones anidadas. No requieren carga de relaciones durante serialización. Todas las relaciones tienen `lazy="raise"`; quien necesite navegar relaciones debe cargarlas explícitamente con `selectinload`, como muestran las pruebas.
+Las respuestas contienen campos escalares y UUID, sin colecciones anidadas. Contactos, interacciones, citas y tickets añaden el nombre de cada registro relacionado (`customer_name`, `contact_name`, `service_name`, `assigned_to_name`, `created_by_name`), calculado en la misma consulta y de solo lectura. No requieren carga de relaciones durante serialización. Todas las relaciones tienen `lazy="raise"`; quien necesite navegar relaciones debe cargarlas explícitamente con `selectinload`, como muestran las pruebas.
 
 ## Migraciones
 

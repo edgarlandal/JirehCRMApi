@@ -89,3 +89,10 @@ class UserReponse(UserBase):
     last_login_at: datetime | None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class AssignableUserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str

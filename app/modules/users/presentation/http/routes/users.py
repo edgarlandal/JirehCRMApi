@@ -7,6 +7,9 @@ from app.modules.users.application.dto.user_dto import CreateUser, UpdateUser
 from app.modules.users.application.use_cases.create_user import CreateUserUseCase
 from app.modules.users.application.use_cases.delete_user import DeleteUserUseCase
 from app.modules.users.application.use_cases.get_user import GetUserUseCase
+from app.modules.users.application.use_cases.list_assignable_users import (
+    ListAssignableUsersUseCase,
+)
 from app.modules.users.application.use_cases.update_user import UpdateUserUseCase
 from app.modules.users.domain.entities.user import User
 from app.modules.users.domain.enums import UserRole
@@ -22,10 +25,12 @@ from app.modules.users.presentation.http.dependencies import (
     get_user_repository,
 )
 from app.modules.users.presentation.http.schemas.user import (
+    AssignableUserResponse,
     UserCreate,
     UserProfileUpdate,
     UserReponse,
 )
+from app.schemas.pagination import PaginateResponse, PaginationParams
 
 router = APIRouter(
     prefix="/users",
@@ -50,6 +55,22 @@ async def create_user(
         )
     except DuplicateUserEmail as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/assignable", response_model=PaginateResponse[AssignableUserResponse])
+async def list_assignable_users(
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+    pagination: Annotated[PaginationParams, Depends()],
+):
+    records, total = await ListAssignableUsersUseCase(users).execute(
+        pagination.offset, pagination.limit
+    )
+    return PaginateResponse[AssignableUserResponse](
+        items=[AssignableUserResponse.model_validate(record) for record in records],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
 
 
 @router.get("/me", response_model=UserReponse)

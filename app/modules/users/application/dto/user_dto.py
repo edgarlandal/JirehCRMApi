@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from uuid import UUID
 
 from app.modules.users.domain.enums import UserRole
 
@@ -18,3 +19,9 @@ class UpdateUser:
     is_active: bool | None = None
     is_verified: bool | None = None
     role: UserRole | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AssignableUser:
+    id: UUID
+    name: str

@@ -3,6 +3,7 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import event
 
 from app.core.security import create_access_token
 from app.main import create_app
@@ -330,6 +331,71 @@ async def test_business_errors_keep_status_and_message(
         json=payload,
     )
     assert (response.status_code, response.json()) == (status, {"detail": detail})
+
+
+async def test_responses_include_related_names_without_query_per_row(
+    client, api_crm, user_token, test_user, engine_test
+):
+    customer, contact = api_crm["customers"], api_crm["contacts"]
+    for index in range(3):
+        response = await client.post(
+            "/api/v1/tickets",
+            headers=auth(user_token),
+            json={
+                "customer_id": customer["id"],
+                "subject": f"Extra {index}",
+                "description": "Sin relaciones opcionales",
+            },
+        )
+        assert response.status_code == 201
+        assert response.json()["customer_name"] == "ACME"
+        assert response.json()["contact_name"] is None
+        assert response.json()["service_name"] is None
+        assert response.json()["assigned_to_name"] is None
+
+    related = {"customer_name": "ACME", "created_by_name": "Test User"}
+    with_contact = {**related, "contact_name": "Ana"}
+    expected = {
+        "contacts": {"customer_name": "ACME"},
+        "interactions": with_contact,
+        "appointments": {**with_contact, "assigned_to_name": "Test User"},
+        "tickets": {**with_contact, "service_name": "Support"},
+    }
+    statements = []
+
+    def record_sql(*args):
+        statements.append(args[2])
+
+    for resource, names in expected.items():
+        event.listen(engine_test.sync_engine, "before_cursor_execute", record_sql)
+        try:
+            response = await client.get(f"/api/v1/{resource}", headers=auth(user_token))
+        finally:
+            event.remove(engine_test.sync_engine, "before_cursor_execute", record_sql)
+        item = next(
+            item
+            for item in response.json()["items"]
+            if item["id"] == api_crm[resource]["id"]
+        )
+        assert names.items() <= item.items()
+        # Usuario autenticado, total y página, sin importar cuántas filas haya.
+        assert len(statements) == 3
+        statements.clear()
+
+    response = await client.patch(
+        f"/api/v1/contacts/{contact['id']}",
+        headers=auth(user_token),
+        json={"lastname": "López"},
+    )
+    assert response.status_code == 200
+    response = await client.patch(
+        f"/api/v1/tickets/{api_crm['tickets']['id']}",
+        headers=auth(user_token),
+        json={"assigned_to_id": str(test_user.id), "service_id": None},
+    )
+    assert response.json()["contact_name"] == "Ana López"
+    assert response.json()["assigned_to_name"] == "Test User"
+    assert response.json()["service_name"] is None
 
 
 async def test_relation_removed_before_saving_returns_conflict(
