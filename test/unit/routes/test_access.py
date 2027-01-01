@@ -1,6 +1,6 @@
 import pytest
 
-from app.modules.users.domain.entities.user import UserRole
+from app.modules.users.domain.enums import UserRole
 
 PROTECTED_ENDPOINTS = [
     ("GET", "/api/v1/admin"),

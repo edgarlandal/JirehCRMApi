@@ -1,12 +1,12 @@
 # Estado actual del proyecto
 
-Actualizado el 1 de enero de 2027, tras el paso 2.9 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
+Actualizado el 1 de enero de 2027, tras la etapa 3 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
 
 ## Resumen
 
 - La API está completa para su alcance actual: autenticación, usuarios, administración y siete recursos CRM (27 rutas, 46 operaciones). `docs/openapi.json` coincide con el código.
-- La migración a módulos está casi terminada. Queda código legacy de usuarios y la capa de aplicación del CRM sigue acoplada a FastAPI y SQLAlchemy.
-- **La suite está en verde: 286 pruebas pasan.**
+- `users` cumple la arquitectura y sirve de plantilla. En los módulos CRM, la capa de aplicación ya no depende de FastAPI, pero sí de sus modelos ORM y de Pydantic.
+- **La suite está en verde: 294 pruebas pasan.**
 - **No está lista para producción.** Falta la etapa de despliegue; Nginx tiene un dominio de ejemplo.
 
 ## Estado por módulo
@@ -14,9 +14,9 @@ Actualizado el 1 de enero de 2027, tras el paso 2.9 del [plan de trabajo](PLAN_D
 | Módulo | Funcionalidad | Arquitectura |
 | --- | --- | --- |
 | `auth` | Login, logout, refresh con rotación, registro | Módulo propio; el caso de uso lanza `HTTPException` y usa el repositorio concreto |
-| `users` | Perfil propio y administración | El más avanzado: entidad, puertos, casos de uso y mapper. Convive con servicio y repositorio legacy |
-| `customers`, `contacts`, `catalog`, `interactions`, `appointments`, `tickets`, `ticket_comments` | Alta, listado con filtros, consulta y edición; archivar o desactivar en clientes, contactos y catálogo | Carpetas por capa, pero los servicios importan modelos ORM y, directamente o vía `shared/crm`, `HTTPException` |
-| `shared/crm` | Alcance por responsable, relaciones, paginación, CRUD común | `CRMRelations` importa modelos ORM de seis recursos y de usuarios |
+| `users` | Perfil propio y administración | Plantilla: entidad, puertos, casos de uso y mapper, sin imports indebidos |
+| `customers`, `contacts`, `catalog`, `interactions`, `appointments`, `tickets`, `ticket_comments` | Alta, listado con filtros, consulta y edición; archivar o desactivar en clientes, contactos y catálogo | Carpetas por capa, pero cada servicio importa el modelo ORM de su recurso |
+| `shared/crm` | Alcance por responsable, relaciones, paginación, CRUD común | Excepciones y contratos propios; los DTO y filtros usan Pydantic en aplicación |
 
 Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 
@@ -24,12 +24,12 @@ Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 
 | Comprobación | Resultado |
 | --- | --- |
-| `test/integration` | 155 pasan y 2 se omiten: requieren PostgreSQL |
+| `test/integration` | 163 pasan y 2 se omiten: requieren PostgreSQL |
 | `test/unit` y `test/test_logging.py` | 131 pasan |
-| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas; las 157 pruebas de integración pasan |
+| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas en el paso 2.9; las 165 pruebas de integración pasan tras la etapa 3 |
 | `scripts/security_probes.py` | 7 pasan, 7 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
-| Límites entre capas | 59 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
+| Límites entre capas | 24 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
 | OpenAPI generado frente a `docs/openapi.json` | Idénticos |
 
 La suite usa SQLite en memoria; `verify_crm_migration.py` repite las pruebas de integración en una base PostgreSQL desechable. No se comprobó qué revisión tiene la base de la aplicación ni se probó la imagen Docker.
@@ -58,12 +58,10 @@ Ninguno reproducido pendiente.
 
 ## Deuda de la migración
 
-- **Solo lo usan pruebas:** `legacy_user_service.py` y sus proveedores en `users/presentation/http/dependencies.py`.
-- **Sigue en uso:** `sqlalchemy_legacy_user_repository.py`, mediante `shared/crm/presentation/http/dependencies.py`.
-- **Fachadas sin importadores en el repositorio:** en `users`, `use_cases/authenticate.py`, `routes/auth.py`, `schemas/auth.py` y los dos archivos de refresh token.
-- **Fachada usada por pruebas y scripts:** `app/core/security.py`.
-- `UserRole` está definido dos veces, en la entidad y en el modelo ORM.
+- **Fachada usada por pruebas y scripts:** `app/core/security.py`; se retira en el paso 12.6.
+- **Módulos CRM:** faltan entidad, mapper, casos de uso y schemas propios (etapas 5 a 11).
+- **`auth`:** falta separar tokens, sesiones y errores HTTP de la aplicación (etapa 12).
 
 ## Siguientes pasos sugeridos
 
-El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 2 está implementada; sigue su prueba de cierre y después la etapa 3: base común.
+El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 3 está implementada; sigue su prueba de cierre y después la etapa 4: datos que necesita el front.

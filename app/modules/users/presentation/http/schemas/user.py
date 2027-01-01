@@ -5,8 +5,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.modules.users.domain.enums import UserRole
 from app.modules.users.domain.policies.email import normalize_email
-from app.modules.users.infrastructure.persistence.models.user_model import UserRole
 
 
 class UserBase(BaseModel):

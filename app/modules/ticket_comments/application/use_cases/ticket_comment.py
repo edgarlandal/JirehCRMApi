@@ -10,7 +10,7 @@ from app.modules.ticket_comments.infrastructure.persistence.models.ticket_commen
     TicketComment,
 )
 from app.modules.tickets.application.use_cases.ticket import TicketService
-from app.modules.users.infrastructure.persistence.models.user_model import User
+from app.modules.users.domain.entities.user import User
 from app.shared.crm.application.ports.crm_store import CRMStore
 from app.shared.crm.application.use_cases.crm_base import CRMService
 

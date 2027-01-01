@@ -1,4 +1,3 @@
-import enum
 import uuid
 from datetime import UTC, datetime
 
@@ -7,11 +6,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
-
-
-class UserRole(str, enum.Enum):
-    ADMIN = "admin"
-    USER = "user"
+from app.modules.users.domain.enums import UserRole
 
 
 class User(Base):

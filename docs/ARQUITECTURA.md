@@ -180,10 +180,9 @@ Esta sección describe el código que existe para orientar mejoras; no implica q
 
 - `app/main.py` registra explícitamente los routers. Cada módulo compone sus repositorios y servicios en `presentation/http/dependencies.py`.
 - Los módulos CRM tienen rutas, esquemas, servicios/casos de uso y repositorios. En varios recursos, las carpetas `domain/` contienen principalmente paquetes vacíos o enums; las reglas de negocio están sobre todo en servicios de aplicación y modelos SQLAlchemy.
-- Parte de la capa de aplicación conoce detalles de transporte: varios servicios levantan `HTTPException`. Los servicios de usuarios y autenticación también importan modelos de persistencia `User`/`UserRole`.
+- Los servicios CRM lanzan las excepciones de `shared/crm/domain/exceptions.py`; `shared/crm/presentation/http/error_handlers.py` las convierte en 403, 404, 409 o 422. Solo `auth` levanta todavía `HTTPException` en aplicación.
 - La lógica compartida en `shared/crm` evita duplicar alcance, relaciones, paginación y CRUD. `CRMRelations` valida enlaces entre recursos; por ejemplo, comentarios depende de `TicketService` para validar acceso al ticket.
 - Los repositorios gestionan `commit`, `refresh` y `rollback` en cada mutación. Esto mantiene cada escritura como transacción local y no ofrece atomicidad entre varias escrituras independientes.
-- El módulo `users` conserva un servicio y un repositorio legacy junto a los casos de uso nuevos; véase [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md#deuda-de-la-migración).
 - PostgreSQL es el almacenamiento de negocio y tokens de refresh. Redis se usa para rate limiting, no como caché CRM ni como fuente de datos. No se observa cola de tareas o bus de eventos.
 - El despliegue actual es una sola aplicación API y una sola base PostgreSQL. Uvicorn arranca con cuatro workers en el entrypoint de contenedor. Nginx solo aparece en la composición de producción.
 
@@ -231,7 +230,7 @@ La propuesta es una guía de evolución, no una afirmación de que estos cambios
 
 ## Propuesta específica para `app/core/`
 
-`core` debe contener capacidades técnicas transversales que pueden ser utilizadas por varios módulos, sin conocer reglas ni modelos de negocio. Hoy reúne configuración, persistencia, seguridad, manejo HTTP de errores, middleware, logging, rate limiting y utilidades; algunas piezas (`persistence_errors.py`, `datetime_utils.py` y parte de `security.py`) tienen consumidores o semántica más cercanos a módulos concretos.
+`core` debe contener capacidades técnicas transversales que pueden ser utilizadas por varios módulos, sin conocer reglas ni modelos de negocio. Hoy reúne configuración, persistencia, seguridad, manejo HTTP de errores, middleware, logging, rate limiting y utilidades; algunas piezas (`datetime_utils.py` y parte de `security.py`) tienen consumidores o semántica más cercanos a módulos concretos.
 
 ### Estructura objetivo sugerida
 
@@ -269,7 +268,7 @@ La estructura es intencionalmente pequeña: no conviene crear un paquete por arc
 | `exceptions.py` | Mantener solo errores técnicos compartidos en core. Errores de aplicación/dominio deben definirse junto al módulo que los origina. | Evita que un paquete global se convierta en catálogo de excepciones del negocio. |
 | `rate_limit.py` | Se queda en core o pasa a `presentation/http/rate_limit.py`. | Es una política transversal HTTP con backend intercambiable, no lógica CRM. |
 | `security.py` | JWT is implemented in `modules/auth/infrastructure/security/tokens.py`; Argon2 hashing is in `modules/users/infrastructure/services/`. `core/security.py` remains a compatibility facade. | Each owning module manages its identity security. |
-| `persistence_errors.py` | `shared/persistence/errors.py` o adaptador/repositorio compartido. | Traduce errores del motor SQL; la capa de aplicación no debería depender de SQLAlchemy ni de códigos SQLSTATE. |
+| `persistence_errors.py` | Hecho: `shared/crm/infrastructure/persistence/integrity_errors.py`. | Traduce errores del motor SQL; la capa de aplicación no debería depender de SQLAlchemy ni de códigos SQLSTATE. |
 | `datetime_utils.py` | Mover a appointments si solo normaliza fechas de citas; conservar una utilidad neutral compartida si tiene varios consumidores. | El criterio es uso real y semántica, no el tipo técnico `datetime`. |
 
 ### Reglas de dependencia para `core`

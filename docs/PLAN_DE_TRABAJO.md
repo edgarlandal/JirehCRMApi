@@ -12,11 +12,11 @@ Compara el código (31 de diciembre de 2026, commit `40af406`) con [AGENTS.md](.
 
 | Módulo | Le falta | Imports indebidos en `application/` |
 | --- | --- | --- |
-| `users` | Nada obligatorio. Sobra lo legacy; sus rutas y schemas importan infraestructura | Solo en `legacy_user_service.py` |
+| `users` | Nada: es la plantilla para los demás | Ninguno |
 | `auth` | Entidad, contrato, excepciones, DTO, mapper | FastAPI, configuración, repositorio y tokens concretos |
-| `catalog`, `customers`, `contacts`, `interactions`, `ticket_comments` | Entidad, contrato, excepciones, mapper, schemas propios | Modelos ORM propios y de `users` |
-| `appointments`, `tickets` | Lo mismo | Lo anterior y FastAPI |
-| `shared/crm` | No es un módulo, pero todos los CRM dependen de él | FastAPI, SQLAlchemy y modelos ORM |
+| `catalog`, `customers`, `contacts`, `interactions`, `ticket_comments` | Entidad, contrato, excepciones, mapper, schemas propios | Modelos ORM propios y Pydantic |
+| `appointments`, `tickets` | Lo mismo | Lo mismo |
+| `shared/crm` | No es un módulo, pero todos los CRM dependen de él | Pydantic y paginación |
 
 En los siete módulos CRM, además, los schemas HTTP solo reexportan los DTO y una clase `...Service` agrupa varias operaciones.
 
@@ -27,10 +27,10 @@ En los siete módulos CRM, además, los schemas HTTP solo reexportan los DTO y u
 | Alcance por cliente | Cumple | Se aplica en SQL y responde 404 |
 | Restricciones e historial | Cumple | `CHECK`, `RESTRICT` e índices presentes |
 | Consultas acotadas | Cumple | Máximo 100 y orden estable |
-| Errores | Parcial | La aplicación lanza `HTTPException` |
+| Errores | Parcial | Solo `auth` lanza `HTTPException` en aplicación |
 | Sesiones | Cumple | Tokens únicos y rotación atómica |
 | Límite de peticiones | Cumple | General y por ruta; solo confía en el proxy configurado |
-| Validación de usuarios | Parcial | `UserCreate` no limita longitudes ni rechaza campos desconocidos |
+| Validación de usuarios | Cumple | Longitudes limitadas; rechaza campos desconocidos |
 | Atomicidad | Parcial | El login guarda en varios commits separados |
 | Concurrencia | Parcial | Dos ediciones simultáneas de un ticket pueden pisarse |
 | Registro de operaciones sensibles | Parcial | Administración registra; el CRM no registra reasignaciones ni archivados |
@@ -158,22 +158,22 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 - **Objetivo:** preparar `shared/crm` y dejar `users` como plantilla real.
 - **Rama:** `etapa-03-base-comun`
 
-- [ ] **Paso 3.1.** Usar la entidad `User` en los servicios CRM, que en ejecución ya la reciben.
+- [x] **Paso 3.1.** Usar la entidad `User` en los servicios CRM, que en ejecución ya la reciben.
   - Commit: `refactor(crm): usar la entidad User en los servicios`
   - Terminado cuando: ningún servicio importa el modelo ORM de usuarios.
-- [ ] **Paso 3.2.** Crear excepciones propias en `shared/crm` y traducirlas en presentación.
+- [x] **Paso 3.2.** Crear excepciones propias en `shared/crm` y traducirlas en presentación.
   - Commit: `refactor(crm): reemplazar HTTPException por excepciones propias`
   - Terminado cuando: 403, 404, 409 y 422 conservan código y mensaje.
-- [ ] **Paso 3.3.** Traducir los errores de integridad en el repositorio.
+- [x] **Paso 3.3.** Traducir los errores de integridad en el repositorio.
   - Commit: `refactor(crm): traducir errores de integridad en persistencia`
   - Terminado cuando: `shared/crm/application/` no importa SQLAlchemy.
-- [ ] **Paso 3.4.** Definir contratos para las relaciones entre recursos.
+- [x] **Paso 3.4.** Definir contratos para las relaciones entre recursos.
   - Commit: `refactor(crm): desacoplar CRMRelations de los modelos ORM`
   - Terminado cuando: `CRMRelations` no importa modelos ORM.
-- [ ] **Paso 3.5.** Quitar la infraestructura de rutas y schemas de `users` y unificar `UserRole`.
+- [x] **Paso 3.5.** Quitar la infraestructura de rutas y schemas de `users` y unificar `UserRole`.
   - Commit: `refactor(users): completar la separación por capas`
   - Terminado cuando: `UserRole` se define una sola vez y `users` cumple la tabla de capas.
-- [ ] **Paso 3.6.** Retirar el servicio y repositorio legacy y las fachadas sin uso.
+- [x] **Paso 3.6.** Retirar el servicio y repositorio legacy y las fachadas sin uso.
   - Commit: `refactor(users): retirar código legacy`
   - Terminado cuando: pruebas y scripts usan el código nuevo.
 

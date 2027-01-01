@@ -10,7 +10,8 @@ from app.modules.auth.infrastructure.persistence.repositories.sqlalchemy_refresh
     RefreshTokenRepository,
 )
 from app.modules.auth.infrastructure.security.tokens import decode_acces_token
-from app.modules.users.domain.entities.user import User, UserRole
+from app.modules.users.domain.entities.user import User
+from app.modules.users.domain.enums import UserRole
 from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_user_repository import (
     SQLAlchemyUserRepository,
 )

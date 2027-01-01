@@ -40,6 +40,7 @@ from app.modules.tickets.presentation.http.routes.tickets import (
 )
 from app.modules.users.presentation.http.routes import admin
 from app.modules.users.presentation.http.routes.users import router as users_router
+from app.shared.crm.presentation.http.error_handlers import register_crm_error_handlers
 
 
 class LoggedFastAPI(FastAPI):
@@ -74,6 +75,7 @@ def create_app():
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
     register_exception_handler(app)
+    register_crm_error_handlers(app)
 
     api_router = APIRouter(
         prefix="/api/v1", dependencies=[Depends(enforce_default_limits)]

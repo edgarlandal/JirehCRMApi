@@ -4,7 +4,7 @@ from uuid import UUID
 
 import pytest
 
-from app.modules.users.domain.entities.user import UserRole
+from app.modules.users.domain.enums import UserRole
 
 
 async def test_create_user(route_client, route_context, user_payload):

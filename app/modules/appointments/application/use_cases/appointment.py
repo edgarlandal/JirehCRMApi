@@ -1,7 +1,5 @@
 from uuid import UUID
 
-from fastapi import HTTPException
-
 from app.modules.appointments.application.dto.appointment import (
     AppointmentCreate,
     AppointmentResponse,
@@ -11,10 +9,11 @@ from app.modules.appointments.domain.datetime_utils import normalize_utc
 from app.modules.appointments.infrastructure.persistence.models.appointment import (
     Appointment,
 )
-from app.modules.users.infrastructure.persistence.models.user_model import User
+from app.modules.users.domain.entities.user import User
 from app.shared.crm.application.ports.crm_store import CRMStore
 from app.shared.crm.application.use_cases.crm_base import CRMService
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
+from app.shared.crm.domain.exceptions import CRMInvalidOperation
 
 
 class AppointmentService(CRMService[Appointment]):
@@ -43,8 +42,6 @@ class AppointmentService(CRMService[Appointment]):
         starts_at = values.get("starts_at", record.starts_at)
         ends_at = values.get("ends_at", record.ends_at)
         if normalize_utc(ends_at) <= normalize_utc(starts_at):
-            raise HTTPException(
-                status_code=422, detail="ends_at must be after starts_at"
-            )
+            raise CRMInvalidOperation("ends_at must be after starts_at")
         await self.relations.validate_links(values, actor, record)
         return await self._update_record(record, values)

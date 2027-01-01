@@ -5,7 +5,6 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
-from fastapi import HTTPException
 from sqlalchemy import delete, event, inspect, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import selectinload
@@ -100,15 +99,20 @@ from app.modules.tickets.presentation.http.schemas.ticket import (
     TicketResponse,
     TicketUpdate,
 )
-from app.modules.users.application.use_cases.legacy_user_service import UserService
-from app.modules.users.infrastructure.persistence.models.user_model import (
-    User,
-    UserRole,
-)
-from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_legacy_user_repository import (
-    UserRepository,
+from app.modules.users.application.use_cases.delete_user import DeleteUserUseCase
+from app.modules.users.domain.enums import UserRole
+from app.modules.users.domain.exceptions import UserHasHistory
+from app.modules.users.infrastructure.persistence.models.user_model import User
+from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_user_repository import (
+    SQLAlchemyUserRepository,
 )
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
+from app.shared.crm.domain.exceptions import (
+    CRMAccessDenied,
+    CRMConflict,
+    CRMInvalidOperation,
+    CRMRecordNotFound,
+)
 
 
 @pytest_asyncio.fixture
@@ -116,7 +120,7 @@ async def crm(db_session, test_user, admin_user):
     relations = CRMRelations(
         customers=CustomerRepository(db_session),
         contacts=ContactRepository(db_session),
-        users=UserRepository(db_session),
+        users=SQLAlchemyUserRepository(db_session),
         catalog=ServiceRepository(db_session),
     )
     tickets = TicketService(TicketRepository(db_session), relations)
@@ -291,9 +295,8 @@ async def test_access_scopes_reads_writes_lists_and_admin(
         lambda: service.get_by_id(record.id, crm.outsider),
         lambda: service.update(record.id, update, crm.outsider),
     ):
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(CRMRecordNotFound):
             await operation()
-        assert exc.value.status_code == 404
     page = await service.get_all(filters(), crm.outsider)
     assert page.total == 0 and page.items == []
     assert (await service.get_all(filters(), test_user)).total == 1
@@ -310,9 +313,8 @@ async def test_comments_check_ticket_access_before_create_or_list(crm):
             TicketCommentFilters(ticket_id=crm.ticket.id), crm.outsider
         ),
     ):
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(CRMRecordNotFound):
             await operation()
-        assert exc.value.status_code == 404
 
 
 async def test_customer_assignment_and_reassignment(crm, test_user, admin_user):
@@ -323,11 +325,10 @@ async def test_customer_assignment_and_reassignment(crm, test_user, admin_user):
         test_user,
     )
     assert customer.assigned_to_id == customer.created_by_id == test_user.id
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(CRMAccessDenied):
         await crm.services.customer.update(
             customer.id, CustomerUpdate(assigned_to_id=admin_user.id), test_user
         )
-    assert exc.value.status_code == 403
     await crm.services.customer.update(
         crm.customer.id, CustomerUpdate(assigned_to_id=crm.outsider.id), admin_user
     )
@@ -381,14 +382,12 @@ async def test_contact_must_belong_to_customer_on_create_and_update(
     if resource == "appointment":
         payload["assigned_to_id"] = test_user.id
     service = getattr(crm.services, resource)
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(CRMInvalidOperation):
         await service.create(create_schema(**payload), test_user)
-    assert exc.value.status_code == 422
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(CRMInvalidOperation):
         await service.update(
             getattr(crm, resource).id, update_schema(contact_id=contact.id), test_user
         )
-    assert exc.value.status_code == 422
 
 
 async def test_appointment_partial_interval_and_database_constraint(
@@ -398,9 +397,8 @@ async def test_appointment_partial_interval_and_database_constraint(
         AppointmentUpdate(starts_at=datetime.now(UTC) + timedelta(days=1)),
         AppointmentUpdate(ends_at=datetime.now(UTC) - timedelta(days=1)),
     ):
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(CRMInvalidOperation):
             await crm.services.appointment.update(crm.appointment.id, patch, test_user)
-        assert exc.value.status_code == 422
     now = datetime.now(UTC)
     updated = await crm.services.appointment.update(
         crm.appointment.id,
@@ -437,11 +435,10 @@ async def test_ticket_transition_matrix(crm, test_user, db_session, source, targ
     ticket.closed_at = now if source == TicketStatus.CLOSED else None
     await db_session.commit()
     if target != source and target not in TICKET_TRANSITIONS[source]:
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(CRMConflict):
             await crm.services.ticket.update(
                 ticket.id, TicketUpdate(status=target), test_user
             )
-        assert exc.value.status_code == 409
         return
     ticket = await crm.services.ticket.update(
         ticket.id, TicketUpdate(status=target), test_user
@@ -459,14 +456,13 @@ async def test_catalog_permissions_and_disabled_associations(
     crm, test_user, admin_user, db_session
 ):
     assert (await crm.services.catalog.get_all(ServiceFilters(), test_user)).total == 1
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(CRMAccessDenied):
         await crm.services.catalog.create(ServiceCreate(name="Forbidden"), test_user)
-    assert exc.value.status_code == 403
     await crm.services.catalog.deactivate(crm.service.id, admin_user)
     assert (
         await crm.services.catalog.get_all(ServiceFilters(is_active=False), test_user)
     ).total == 1
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(CRMInvalidOperation):
         await crm.services.ticket.create(
             TicketCreate(
                 customer_id=crm.customer.id,
@@ -476,7 +472,6 @@ async def test_catalog_permissions_and_disabled_associations(
             ),
             test_user,
         )
-    assert exc.value.status_code == 422
     await crm.services.ticket.update(
         crm.ticket.id,
         TicketUpdate(description="Existing association survives"),
@@ -484,14 +479,12 @@ async def test_catalog_permissions_and_disabled_associations(
     )
     crm.outsider.is_active = False
     await db_session.commit()
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(CRMInvalidOperation):
         await crm.services.ticket.update(
             crm.ticket.id, TicketUpdate(assigned_to_id=crm.outsider.id), test_user
         )
-    assert exc.value.status_code == 422
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(CRMAccessDenied):
         await crm.services.catalog.get_all(ServiceFilters(), crm.outsider)
-    assert exc.value.status_code == 403
 
 
 async def test_archive_preserves_history_and_blocks_new_resources(crm, test_user):
@@ -510,11 +503,10 @@ async def test_archive_preserves_history_and_blocks_new_resources(crm, test_user
     assert (
         await crm.services.interaction.get_all(InteractionFilters(), test_user)
     ).total == 1
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(CRMConflict):
         await crm.services.contact.create(
             ContactCreate(customer_id=crm.customer.id, firstname="New"), test_user
         )
-    assert exc.value.status_code == 409
 
 
 @pytest.mark.parametrize("resource", ["customer", "contact", "service", "ticket"])
@@ -532,9 +524,8 @@ async def test_user_delete_returns_conflict_and_preserves_history(
     crm, test_user, db_session
 ):
     user_id, ticket_id = test_user.id, crm.ticket.id
-    with pytest.raises(HTTPException) as exc:
-        await UserService(UserRepository(db_session)).delete_user(user_id)
-    assert exc.value.status_code == 409
+    with pytest.raises(UserHasHistory):
+        await DeleteUserUseCase(SQLAlchemyUserRepository(db_session)).execute(user_id)
     assert await db_session.get(Ticket, ticket_id) is not None
     assert await db_session.get(User, user_id) is not None
 
@@ -600,14 +591,12 @@ async def test_filters_pagination_are_deterministic_and_scoped(
 async def test_missing_records_and_storage_errors_are_not_duplicates(
     crm, test_user, monkeypatch
 ):
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(CRMRecordNotFound):
         await crm.services.ticket.get_by_id(uuid4(), test_user)
-    assert exc.value.status_code == 404
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(CRMRecordNotFound):
         await crm.services.ticket.update(
             crm.ticket.id, TicketUpdate(service_id=uuid4()), test_user
         )
-    assert exc.value.status_code == 404
     error = OperationalError("statement", {}, RuntimeError("connection lost"))
     monkeypatch.setattr(
         crm.services.customer.repo, "create", AsyncMock(side_effect=error)

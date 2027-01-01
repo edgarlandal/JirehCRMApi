@@ -16,7 +16,8 @@ from app.modules.auth.presentation.http.dependencies import (
     get_current_user,
     oauth_scheme,
 )
-from app.modules.users.domain.entities.user import User, UserRole
+from app.modules.users.domain.entities.user import User
+from app.modules.users.domain.enums import UserRole
 from app.modules.users.domain.repositories.user_repository import UserRepository
 from app.modules.users.presentation.http.dependencies import get_user_repository
 

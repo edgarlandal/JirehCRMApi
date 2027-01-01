@@ -1,6 +1,7 @@
 from app.modules.users.application.dto.user_dto import CreateUser
 from app.modules.users.application.ports.password_hasher import PasswordHasher
-from app.modules.users.domain.entities.user import User, UserRole
+from app.modules.users.domain.entities.user import User
+from app.modules.users.domain.enums import UserRole
 from app.modules.users.domain.exceptions import DuplicateUserEmail
 from app.modules.users.domain.policies.email import normalize_email
 from app.modules.users.domain.repositories.user_repository import UserRepository

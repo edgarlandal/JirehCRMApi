@@ -1,4 +1,4 @@
-from app.modules.users.domain.entities.user import UserRole
+from app.modules.users.domain.enums import UserRole
 
 
 async def test_public_registration_creates_regular_user(
