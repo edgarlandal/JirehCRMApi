@@ -34,7 +34,10 @@ def is_allowed(source: str, target: str) -> bool:
     target_layer = layer_of(target_parts)
     match layer:
         case "domain":
-            return target_parts[:4] == source_parts[:4]
+            is_shared_domain = target_parts[1] == "shared" and target_layer == "domain"
+            return is_internal and (
+                is_shared_domain or target_parts[:4] == source_parts[:4]
+            )
         case "application":
             if is_internal:
                 return target_layer in {"domain", "application"}
@@ -96,6 +99,8 @@ def test_layers_only_import_what_they_may():
         ("domain/entities/a.py", "dataclasses.dataclass", True),
         ("domain/entities/a.py", "app.modules.demo.domain.enums.Status", True),
         ("domain/entities/a.py", "app.modules.other.domain.enums.Status", False),
+        ("domain/exceptions.py", "app.shared.demo.domain.exceptions.Error", True),
+        ("domain/exceptions.py", "app.shared.demo.application.a", False),
         ("domain/entities/a.py", "pydantic.BaseModel", False),
         ("application/use_cases/a.py", "app.modules.demo.domain.enums.Status", True),
         ("application/use_cases/a.py", "fastapi.HTTPException", False),

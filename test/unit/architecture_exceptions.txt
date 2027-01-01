@@ -9,8 +9,6 @@ app/modules/auth/application/use_cases/authenticate.py -> app.modules.auth.infra
 app/modules/auth/application/use_cases/authenticate.py -> app.modules.auth.infrastructure.security.tokens
 app/modules/auth/application/use_cases/authenticate.py -> fastapi
 app/modules/auth/infrastructure/security/tokens.py -> fastapi
-app/modules/catalog/application/dto/service.py -> pydantic
-app/modules/catalog/application/use_cases/service_catalog.py -> app.modules.catalog.infrastructure.persistence.models.service
 app/modules/contacts/application/dto/contact.py -> pydantic
 app/modules/contacts/application/use_cases/contact.py -> app.modules.contacts.infrastructure.persistence.models.contact
 app/modules/customers/application/dto/customer.py -> pydantic

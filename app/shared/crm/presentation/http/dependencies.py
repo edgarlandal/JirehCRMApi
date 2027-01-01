@@ -4,8 +4,8 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_db
-from app.modules.catalog.infrastructure.persistence.repositories.service import (
-    ServiceRepository,
+from app.modules.catalog.infrastructure.persistence.repositories.sqlalchemy_service_repository import (
+    SQLAlchemyServiceRepository,
 )
 from app.modules.contacts.infrastructure.persistence.repositories.contact import (
     ContactRepository,
@@ -26,5 +26,5 @@ def get_crm_relations(
         customers=CustomerRepository(db=db),
         contacts=ContactRepository(db=db),
         users=SQLAlchemyUserRepository(db),
-        catalog=ServiceRepository(db=db),
+        catalog=SQLAlchemyServiceRepository(db),
     )

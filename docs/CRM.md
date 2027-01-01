@@ -17,7 +17,7 @@ Se implementan modelos, esquemas, repositorios, servicios, migraciones y rutas H
 
 Cada modulo mantiene DTO/casos de uso en `application/`, modelos/repositorios en `infrastructure/persistence/` y endpoints/esquemas en `presentation/http/`. `presentation/http/dependencies.py` de cada modulo ensambla las dependencias y `app/main.py` monta sus routers.
 
-`Service` es el modelo del catalogo; `ServiceCatalogService` implementa sus reglas de aplicacion.
+El catálogo ya sigue la estructura estándar: entidad `Service`, un caso de uso por operación y `SQLAlchemyServiceRepository`. Los demás recursos conservan una clase `...Service` que agrupa sus operaciones.
 
 ## Endpoints
 
@@ -91,7 +91,7 @@ Repetir el estado actual es idempotente. Resolver establece `resolved_at`; cerra
 
 ## Consultas y uso de servicios
 
-Cada servicio recibe su repositorio y cada operación pública recibe el usuario autenticado:
+Salvo en el catálogo, cada servicio recibe su repositorio y cada operación pública recibe el usuario autenticado:
 
 ```python
 from app.modules.tickets.infrastructure.persistence.repositories.ticket import (

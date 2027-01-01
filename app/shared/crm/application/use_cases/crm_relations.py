@@ -27,7 +27,7 @@ class CRMRelations:
         customers: ScopedRecordReader[CustomerLink],
         contacts: ScopedRecordReader[ContactLink],
         users: RecordReader[User],
-        catalog: ScopedRecordReader[ActivableLink],
+        catalog: RecordReader[ActivableLink],
     ) -> None:
         self.customers = customers
         self.contacts = contacts

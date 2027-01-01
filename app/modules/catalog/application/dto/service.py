@@ -1,39 +1,19 @@
-from typing import Annotated, ClassVar
-
-from pydantic import Field
-
-from app.shared.crm.application.dto.crm_base import (
-    Content,
-    CRMFilters,
-    CRMInput,
-    CRMPatch,
-    CRMResponse,
-    Name,
-)
+from dataclasses import dataclass
+from typing import TypedDict
 
 
-class ServiceCreate(CRMInput):
-    name: Name
-    description: Content | None = None
-    category: Annotated[str, Field(min_length=1, max_length=100)] | None = None
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreateService:
+    name: str
+    description: str | None = None
+    category: str | None = None
     is_active: bool = True
 
 
-class ServiceUpdate(CRMPatch):
-    nonnullable: ClassVar[set[str]] = {"name", "is_active"}
-    name: Name | None = None
-    description: Content | None = None
-    category: Annotated[str, Field(min_length=1, max_length=100)] | None = None
-    is_active: bool | None = None
+class ServiceChanges(TypedDict, total=False):
+    """Solo los campos enviados: omitir conserva el valor y ``None`` lo borra."""
 
-
-class ServiceResponse(CRMResponse):
-    name: Name
-    description: Content | None
-    category: Annotated[str, Field(min_length=1, max_length=100)] | None
+    name: str
+    description: str | None
+    category: str | None
     is_active: bool
-
-
-class ServiceFilters(CRMFilters):
-    is_active: bool | None = None
-    search: Annotated[str, Field(min_length=1, max_length=255)] | None = None

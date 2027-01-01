@@ -1,4 +1,6 @@
-from typing import Any
+from collections.abc import Mapping
+from dataclasses import asdict
+from typing import Any, ClassVar, Protocol
 from uuid import UUID
 
 from sqlalchemy import Select, or_, select
@@ -23,6 +25,18 @@ DATE_FILTERS = {
     "starts_from": ("starts_at", True),
     "starts_until": ("starts_at", False),
 }
+
+
+class ListCriteria(Protocol):
+    """Dataclass de dominio con los filtros de un listado y su página."""
+
+    __dataclass_fields__: ClassVar[dict[str, Any]]
+
+    @property
+    def limit(self) -> int: ...
+
+    @property
+    def offset(self) -> int: ...
 
 
 class CRMRepository[Record](BaseRepository[Record]):
@@ -60,7 +74,7 @@ class CRMRepository[Record](BaseRepository[Record]):
         return result.scalar_one_or_none()
 
     async def get_all(
-        self, filters: CRMFilters, *, owner_id: UUID | None = None
+        self, filters: CRMFilters | ListCriteria, *, owner_id: UUID | None = None
     ) -> tuple[list[Record], int]:
         query = self._apply_filters(self.query(owner_id), filters)
         query = query.order_by(self.model.created_at.desc(), self.model.id.desc())
@@ -69,9 +83,16 @@ class CRMRepository[Record](BaseRepository[Record]):
         offset = max(filters.offset, 0)
         return await self.get_pagination(query, limit, offset)
 
-    def _apply_filters(self, query: Select, filters: CRMFilters) -> Select:
-        values = filters.model_dump(exclude_none=True, exclude={"limit", "offset"})
+    def _apply_filters(
+        self, query: Select, filters: CRMFilters | ListCriteria
+    ) -> Select:
+        # Los módulos migrados envían criterios de dominio; el resto, su schema.
+        values = (
+            filters.model_dump() if isinstance(filters, CRMFilters) else asdict(filters)
+        )
         for name, value in values.items():
+            if value is None or name in {"limit", "offset"}:
+                continue
             if name == "search":
                 query = self._apply_search(query, value)
             elif name in DATE_FILTERS:
@@ -109,7 +130,7 @@ class CRMRepository[Record](BaseRepository[Record]):
             await self.db.rollback()
             raise
 
-    async def update(self, record: Record, values: dict[str, Any]) -> Record:
+    async def update(self, record: Record, values: Mapping[str, Any]) -> Record:
         for name, value in values.items():
             setattr(record, name, value)
         return await self.save(record)
