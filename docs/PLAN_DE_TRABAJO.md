@@ -384,7 +384,7 @@ Los módulos siguen el orden de sus dependencias, del más simple al más comple
 - [x] **Paso 12.4.** Crear un caso de uso para login, refresh y logout.
   - Commit: `refactor(auth): dividir el servicio en casos de uso`
   - Terminado cuando: códigos, mensajes y OpenAPI no cambian.
-- [ ] **Paso 12.5.** Guardar el login en una sola transacción (refresh ya lo hace desde 2.3).
+- [x] **Paso 12.5.** Guardar el login en una sola transacción (refresh ya lo hace desde 2.3).
   - Commit: `fix(auth): guardar la sesión en una sola transacción`
   - Terminado cuando: un fallo intermedio no deja datos a medias.
 - [ ] **Paso 12.6.** Retirar `app/core/security.py` y lo que quede sin uso.

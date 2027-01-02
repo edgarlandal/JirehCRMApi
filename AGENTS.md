@@ -150,7 +150,7 @@ Los archivos de lógica de negocio contienen solo lógica de negocio. Lo demás 
 3. El **repositorio** consulta o guarda, y convierte entre ORM y entidad. Los modelos ORM no salen de `infrastructure/`.
 4. Los **errores** nacen como excepciones de dominio. El repositorio traduce `IntegrityError` a una de ellas y la ruta la convierte en código HTTP. En el CRM heredan de `app/shared/crm/domain/exceptions.py`, y `error_handlers.py` las traduce sin `try` en cada ruta.
 
-Hoy cada mutación de un repositorio hace su propio `commit`, así que dos escrituras seguidas **no son atómicas**. Una operación que deba guardar varias cosas juntas necesita una sola transacción: propón el diseño antes de implementarla y evita dejar datos a medias.
+Por norma, cada mutación de un repositorio hace su propio `commit`, así que dos escrituras seguidas **no son atómicas**. Una operación que deba guardar varias cosas juntas usa el puerto `Transaction`, como `LoginUseCase`: sus escrituras no confirman, su contrato lo indica y comparten la misma `AsyncSession`. El puerto vive en `auth`; muévelo a `app/shared/` cuando lo necesite otro módulo.
 
 ### Límites entre módulos
 

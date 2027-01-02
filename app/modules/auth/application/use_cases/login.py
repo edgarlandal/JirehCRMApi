@@ -5,6 +5,7 @@ from loguru import logger
 
 from app.modules.auth.application.dto.session import SessionTokens
 from app.modules.auth.application.ports.token_service import TokenService
+from app.modules.auth.application.ports.transaction import Transaction
 from app.modules.auth.domain.entities.refresh_token import RefreshToken
 from app.modules.auth.domain.exceptions import InactiveAccount, InvalidCredentials
 from app.modules.auth.domain.repositories.refresh_token_repository import (
@@ -22,11 +23,13 @@ class LoginUseCase:
         sessions: RefreshTokenRepository,
         password_hasher: PasswordHasher,
         tokens: TokenService,
+        transaction: Transaction,
     ) -> None:
         self.users = users
         self.sessions = sessions
         self.password_hasher = password_hasher
         self.tokens = tokens
+        self.transaction = transaction
 
     async def execute(self, email: str, password: str) -> SessionTokens:
         user = await self.users.get_by_email(normalize_email(email))
@@ -43,18 +46,18 @@ class LoginUseCase:
             )
             raise InactiveAccount("Inactive user account")
 
-        user = await self.users.update(user, {"last_login_at": datetime.now(UTC)})
         family_id = str(uuid.uuid4())
         issued = self.tokens.issue(user.email, family_id)
-        await self.sessions.create(
-            RefreshToken(
-                id=None,  # Lo asigna el adaptador de persistencia.
-                user_email=user.email,
-                token_hash=issued.refresh_token_hash,
-                family_id=family_id,
-                expires_at=issued.expires_at,
-            )
+        session = RefreshToken(
+            id=None,  # Lo asigna el adaptador de persistencia.
+            user_email=user.email,
+            token_hash=issued.refresh_token_hash,
+            family_id=family_id,
+            expires_at=issued.expires_at,
         )
+        async with self.transaction.begin():
+            await self.users.record_login(user.id, datetime.now(UTC))
+            await self.sessions.add(session)
         logger.info(
             "login_succeeded", event="auth.login_succeeded", user_id=str(user.id)
         )

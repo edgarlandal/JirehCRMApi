@@ -20,9 +20,9 @@ class SQLAlchemyRefreshTokenRepository(RefreshTokenRepository):
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def create(self, token: RefreshToken) -> None:
+    async def add(self, token: RefreshToken) -> None:
         self.db.add(to_new_model(token))
-        await self.db.commit()
+        await self.db.flush()
 
     async def get_by_hash(self, token_hash: str) -> RefreshToken | None:
         query = select(RefreshTokenModel).where(

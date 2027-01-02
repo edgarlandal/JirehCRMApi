@@ -1,12 +1,12 @@
 # Estado actual del proyecto
 
-Actualizado el 1 de enero de 2027, tras el paso 12.4 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
+Actualizado el 1 de enero de 2027, tras el paso 12.5 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
 
 ## Resumen
 
 - La API está completa para su alcance actual: autenticación, usuarios, administración y siete recursos CRM (28 rutas, 47 operaciones). `docs/openapi.json` coincide con el código.
 - `auth`, `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets` y `ticket_comments` cumplen la arquitectura y sirven de plantilla.
-- **La suite está en verde: 367 pruebas pasan.**
+- **La suite está en verde: 368 pruebas pasan.**
 - **No está lista para producción.** Falta la etapa de despliegue; Nginx tiene un dominio de ejemplo.
 
 ## Estado por módulo
@@ -27,9 +27,9 @@ Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 
 | Comprobación | Resultado |
 | --- | --- |
-| `test/integration` | 232 pasan y 16 se omiten: requieren PostgreSQL |
+| `test/integration` | 233 pasan y 16 se omiten: requieren PostgreSQL |
 | `test/unit` y `test/test_logging.py` | 135 pasan |
-| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 248 pruebas de integración pasan tras el paso 12.4 |
+| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 249 pruebas de integración pasan tras el paso 12.5 |
 | `scripts/security_probes.py` | 7 pasan, 7 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
 | Límites entre capas | 5 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
@@ -62,9 +62,8 @@ Ninguno reproducido pendiente.
 ## Deuda de la migración
 
 - **Fachada usada por pruebas y scripts:** `app/core/security.py`; se retira en el paso 12.6.
-- **`auth`:** el login aún guarda en dos transacciones (paso 12.5).
 - **`shared/crm`:** los schemas y filtros comunes siguen en `application/` (paso 12.8).
 
 ## Siguientes pasos sugeridos
 
-El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 12 está en curso: `auth` ya sigue el estándar y faltan los pasos 12.5 a 12.8. A petición del front, los siete PATCH aceptan `expected_updated_at`, solo el autor o un `ADMIN` edita un comentario y las citas se ordenan por inicio.
+El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 12 está en curso: `auth` ya sigue el estándar y faltan los pasos 12.6 a 12.8. A petición del front, los siete PATCH aceptan `expected_updated_at`, solo el autor o un `ADMIN` edita un comentario y las citas se ordenan por inicio.

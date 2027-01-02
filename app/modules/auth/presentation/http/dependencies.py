@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_db
 from app.modules.auth.application.ports.token_service import TokenService
+from app.modules.auth.application.ports.transaction import Transaction
 from app.modules.auth.application.use_cases.login import LoginUseCase
 from app.modules.auth.application.use_cases.logout import LogoutUseCase
 from app.modules.auth.application.use_cases.refresh_session import RefreshSessionUseCase
@@ -16,6 +17,9 @@ from app.modules.auth.infrastructure.persistence.repositories.sqlalchemy_refresh
     SQLAlchemyRefreshTokenRepository,
 )
 from app.modules.auth.infrastructure.services.jwt_token_service import JWTTokenService
+from app.modules.auth.infrastructure.services.sqlalchemy_transaction import (
+    SQLAlchemyTransaction,
+)
 from app.modules.users.domain.entities.user import User
 from app.modules.users.domain.enums import UserRole
 from app.modules.users.domain.repositories.user_repository import UserRepository
@@ -44,10 +48,19 @@ Sessions = Annotated[RefreshTokenRepository, Depends(get_refresh_token_repositor
 Tokens = Annotated[TokenService, Depends(get_token_service)]
 
 
+def get_transaction(
+    db: Annotated[AsyncSession, Depends(get_async_db)],
+) -> Transaction:
+    return SQLAlchemyTransaction(db)
+
+
 def get_login_use_case(
-    users: Users, sessions: Sessions, tokens: Tokens
+    users: Users,
+    sessions: Sessions,
+    tokens: Tokens,
+    transaction: Annotated[Transaction, Depends(get_transaction)],
 ) -> LoginUseCase:
-    return LoginUseCase(users, sessions, Argon2PasswordHasher(), tokens)
+    return LoginUseCase(users, sessions, Argon2PasswordHasher(), tokens, transaction)
 
 
 def get_refresh_session_use_case(

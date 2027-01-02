@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import event, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlalchemy.orm.attributes import set_committed_value
 
@@ -86,6 +87,28 @@ async def test_login_and_get_profile(client, test_user):
     )
     assert response.status_code == 200
     assert response.json()["id"] == str(test_user.id)
+    assert response.json()["last_login_at"] is not None
+
+
+async def test_login_is_not_recorded_when_its_session_cannot_be_saved(
+    client, db_session, test_user
+):
+    def fail(*_):
+        raise SQLAlchemyError("fallo simulado")
+
+    event.listen(RefreshToken, "before_insert", fail)
+    try:
+        response = await client.post(
+            "/api/v1/auth/login",
+            data={"username": test_user.email, "password": "Password123!"},
+        )
+    finally:
+        event.remove(RefreshToken, "before_insert", fail)
+
+    assert response.status_code == 500
+    await db_session.rollback()  # Como al cerrar la sesión de la petición.
+    await db_session.refresh(test_user)
+    assert test_user.last_login_at is None
 
 
 async def test_session_survives_renewals_within_the_same_second(
