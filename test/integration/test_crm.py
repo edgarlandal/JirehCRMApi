@@ -88,14 +88,30 @@ from app.modules.customers.presentation.http.schemas.customer import (
     CustomerFilters,
     CustomerUpdate,
 )
-from app.modules.interactions.application.use_cases.interaction import (
-    InteractionService,
+from app.modules.interactions.application.dto.interaction import (
+    CreateInteraction,
+    InteractionChanges,
+)
+from app.modules.interactions.application.use_cases.create_interaction import (
+    CreateInteractionUseCase,
+)
+from app.modules.interactions.application.use_cases.get_interaction import (
+    GetInteractionUseCase,
+)
+from app.modules.interactions.application.use_cases.list_interactions import (
+    ListInteractionsUseCase,
+)
+from app.modules.interactions.application.use_cases.update_interaction import (
+    UpdateInteractionUseCase,
+)
+from app.modules.interactions.domain.repositories.interaction_repository import (
+    InteractionCriteria,
 )
 from app.modules.interactions.infrastructure.persistence.models.interaction import (
     Interaction,
 )
-from app.modules.interactions.infrastructure.persistence.repositories.interaction import (
-    InteractionRepository,
+from app.modules.interactions.infrastructure.persistence.repositories.sqlalchemy_interaction_repository import (
+    SQLAlchemyInteractionRepository,
 )
 from app.modules.interactions.presentation.http.schemas.interaction import (
     InteractionCreate,
@@ -206,6 +222,33 @@ class ContactOperations:
         return SimpleNamespace(items=items, total=total)
 
 
+class InteractionOperations:
+    """Ofrece los casos de uso con la forma de los servicios aún sin migrar."""
+
+    def __init__(self, repo, relations):
+        self.repo = repo
+        self.relations = relations
+
+    async def create(self, data, actor):
+        return await CreateInteractionUseCase(self.repo, self.relations).execute(
+            CreateInteraction(**data.model_dump()), actor
+        )
+
+    async def update(self, record_id, data, actor):
+        return await UpdateInteractionUseCase(self.repo, self.relations).execute(
+            record_id, InteractionChanges(**data.model_dump(exclude_unset=True)), actor
+        )
+
+    async def get_by_id(self, record_id, actor):
+        return await GetInteractionUseCase(self.repo).execute(record_id, actor)
+
+    async def get_all(self, filters, actor):
+        items, total = await ListInteractionsUseCase(self.repo).execute(
+            InteractionCriteria(**filters.model_dump()), actor
+        )
+        return SimpleNamespace(items=items, total=total)
+
+
 @pytest_asyncio.fixture
 async def crm(db_session, test_user, admin_user):
     relations = CRMRelations(
@@ -220,7 +263,9 @@ async def crm(db_session, test_user, admin_user):
             SQLAlchemyCustomerRepository(db_session), relations
         ),
         contact=ContactOperations(SQLAlchemyContactRepository(db_session), relations),
-        interaction=InteractionService(InteractionRepository(db_session), relations),
+        interaction=InteractionOperations(
+            SQLAlchemyInteractionRepository(db_session), relations
+        ),
         appointment=AppointmentService(AppointmentRepository(db_session), relations),
         ticket=tickets,
         comment=TicketCommentService(TicketCommentRepository(db_session), tickets),

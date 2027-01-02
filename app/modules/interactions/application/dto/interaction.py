@@ -1,49 +1,24 @@
+from dataclasses import dataclass
 from datetime import datetime
-from typing import ClassVar
+from typing import TypedDict
 from uuid import UUID
 
 from app.modules.interactions.domain.enums import InteractionChannel
-from app.shared.crm.application.dto.crm_base import (
-    Content,
-    CRMFilters,
-    CRMInput,
-    CRMPatch,
-    CRMResponse,
-    UTCDateTime,
-)
 
 
-class InteractionCreate(CRMInput):
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreateInteraction:
     customer_id: UUID
     contact_id: UUID | None = None
     channel: InteractionChannel
-    summary: Content
-    occurred_at: UTCDateTime
-
-
-class InteractionUpdate(CRMPatch):
-    nonnullable: ClassVar[set[str]] = {"channel", "summary", "occurred_at"}
-    contact_id: UUID | None = None
-    channel: InteractionChannel | None = None
-    summary: Content | None = None
-    occurred_at: UTCDateTime | None = None
-
-
-class InteractionResponse(CRMResponse):
-    customer_id: UUID
-    contact_id: UUID | None
-    created_by_id: UUID
-    channel: InteractionChannel
-    summary: Content
+    summary: str
     occurred_at: datetime
-    customer_name: str
-    contact_name: str | None
-    created_by_name: str
 
 
-class InteractionFilters(CRMFilters):
-    customer_id: UUID | None = None
-    contact_id: UUID | None = None
-    channel: InteractionChannel | None = None
-    occurred_from: UTCDateTime | None = None
-    occurred_until: UTCDateTime | None = None
+class InteractionChanges(TypedDict, total=False):
+    """Solo los campos enviados: omitir conserva el valor y ``None`` lo borra."""
+
+    contact_id: UUID | None
+    channel: InteractionChannel
+    summary: str
+    occurred_at: datetime

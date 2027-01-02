@@ -1,5 +1,6 @@
 """Validate links between CRM records using explicitly supplied readers."""
 
+from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
 
@@ -86,7 +87,10 @@ class CRMRelations:
             raise CRMInvalidOperation("New associations require an active service")
 
     async def validate_links(
-        self, values: dict[str, Any], actor: User, record: LinkedRecord | None = None
+        self,
+        values: Mapping[str, Any],
+        actor: User,
+        record: LinkedRecord | None = None,
     ) -> None:
         customer_id = (
             record.customer_id if record is not None else values["customer_id"]

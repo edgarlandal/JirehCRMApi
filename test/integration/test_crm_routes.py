@@ -611,6 +611,93 @@ async def test_contact_partial_update_filters_and_deactivation(
     assert response.status_code == 201
 
 
+async def test_interaction_history_filters_and_contact_rules(
+    client, api_crm, user_token
+):
+    headers = auth(user_token)
+    call, contact = api_crm["interactions"], api_crm["contacts"]
+
+    async def create(resource, payload):
+        response = await client.post(
+            f"/api/v1/{resource}", headers=headers, json=payload
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    other = await create("customers", {"name": "Otro", "customer_type": "PERSON"})
+    other_contact = await create(
+        "contacts", {"customer_id": other["id"], "firstname": "Luis"}
+    )
+    note = {"channel": "NOTE", "summary": "Nota"}
+    old = await create(
+        "interactions",
+        {
+            **note,
+            "customer_id": call["customer_id"],
+            "occurred_at": "2026-01-10T18:00:00-06:00",
+        },
+    )
+    foreign = await create(
+        "interactions",
+        {
+            **note,
+            "customer_id": other["id"],
+            "occurred_at": "2026-01-12T00:00:00Z",
+        },
+    )
+
+    for query, expected in (
+        ({}, [foreign, old, call]),
+        ({"customer_id": call["customer_id"]}, [old, call]),
+        ({"contact_id": contact["id"]}, [call]),
+        ({"channel": "NOTE", "customer_id": call["customer_id"]}, [old]),
+        # Los límites son inclusivos y se comparan en UTC.
+        (
+            {
+                "occurred_from": "2026-01-11T00:00:00Z",
+                "occurred_until": "2026-01-11T00:00:00Z",
+            },
+            [old],
+        ),
+        ({"occurred_until": "2026-01-10T23:59:59Z"}, []),
+        ({"limit": 1, "offset": 1}, [old]),
+    ):
+        response = await client.get(
+            "/api/v1/interactions", params=query, headers=headers
+        )
+        assert [item["id"] for item in response.json()["items"]] == [
+            item["id"] for item in expected
+        ]
+
+    path = f"/api/v1/interactions/{call['id']}"
+    wrong_contact = {"contact_id": other_contact["id"]}
+    for method, url, payload in (
+        ("PATCH", path, wrong_contact),
+        (
+            "POST",
+            "/api/v1/interactions",
+            {
+                **note,
+                **wrong_contact,
+                "customer_id": call["customer_id"],
+                "occurred_at": "2026-01-10T00:00:00Z",
+            },
+        ),
+    ):
+        response = await client.request(method, url, headers=headers, json=payload)
+        assert response.status_code == 422
+        assert response.json() == {"detail": "Contact must belong to this customer"}
+
+    response = await client.patch(path, headers=headers, json={"contact_id": None})
+    assert response.status_code == 200
+    assert response.json() == {
+        **call,
+        "contact_id": None,
+        "contact_name": None,
+        "updated_at": response.json()["updated_at"],
+    }
+
+
 async def test_customer_partial_update_and_filters(
     client, admin_token, user_token, test_user, admin_user
 ):
