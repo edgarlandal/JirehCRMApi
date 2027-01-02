@@ -89,6 +89,8 @@ Los tickets nacen en `OPEN`; el cliente de la API no controla `resolved_at` ni `
 
 Repetir el estado actual es idempotente. Resolver establece `resolved_at`; cerrar conserva esa fecha y establece `closed_at`; reabrir a `OPEN` limpia ambas. No se permite cerrar sin resolver. Un CHECK adicional protege la coherencia entre estados y fechas.
 
+Si otra petición cambia el estado mientras se procesa un PATCH que también lo envía, la segunda recibe 409 `Record was modified` y no guarda nada. Los PATCH que no incluyen `status` no se rechazan por ese motivo.
+
 ## Consultas y uso de servicios
 
 Cada caso de uso recibe por el constructor los contratos que necesita, y `execute` recibe el usuario autenticado. Los comentarios conservan `TicketCommentService` hasta su migración:

@@ -39,7 +39,10 @@ class TicketRepository(Protocol):
         /,
         *,
         owner_id: UUID | None = None,
-    ) -> Ticket | None: ...
+        expected: Mapping[str, object] | None = None,
+    ) -> Ticket | None:
+        """Rechaza el cambio si algún valor guardado ya no es el de ``expected``."""
+        ...
 
     async def get_by_id(
         self, ticket_id: UUID, /, *, owner_id: UUID | None = None

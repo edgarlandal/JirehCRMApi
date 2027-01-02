@@ -31,7 +31,7 @@ En `ticket_comments`, además, los schemas HTTP solo reexportan los DTO y una cl
 | Límite de peticiones | Cumple | General y por ruta; solo confía en el proxy configurado |
 | Validación de usuarios | Cumple | Longitudes limitadas; rechaza campos desconocidos |
 | Atomicidad | Parcial | El login guarda en varios commits separados |
-| Concurrencia | Parcial | Dos ediciones simultáneas de un ticket pueden pisarse |
+| Concurrencia | Parcial | El estado de un ticket está protegido; dos ediciones simultáneas del mismo campo en otros casos aún pueden pisarse |
 | Registro de operaciones sensibles | Parcial | Registran administración, reasignación y archivado de clientes; falta la reasignación de citas y tickets |
 | Pruebas | Parcial | Suite en verde desde la etapa 1; integración verificada también en PostgreSQL |
 
@@ -338,7 +338,7 @@ Los módulos siguen el orden de sus dependencias, del más simple al más comple
 - [x] **Paso 10.5.** Eliminar el servicio anterior y lo que quede sin uso.
   - Commit: `refactor(tickets): retirar el servicio anterior`
   - Terminado cuando: el módulo sale de la lista de excepciones de la prueba de arquitectura.
-- [ ] **Paso 10.6.** Impedir que dos ediciones simultáneas se pisen.
+- [x] **Paso 10.6.** Impedir que dos ediciones simultáneas se pisen.
   - Commit: `fix(tickets): proteger cambios de estado simultáneos`
   - Terminado cuando: un cambio basado en un estado ya modificado devuelve 409.
 

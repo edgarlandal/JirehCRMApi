@@ -24,8 +24,13 @@ class UpdateTicketUseCase:
         await self.relations.validate_links(changes, actor, previous)
         target = changes.get("status", previous.status)
         dates = transition_dates(previous.status, target, datetime.now(UTC))
+        # La transición solo es válida si el estado sigue siendo el que se leyó.
+        expected = {"status": previous.status} if "status" in changes else None
         updated = await self.tickets.update(
-            ticket_id, {**changes, **dates}, owner_id=customer_owner_scope(actor)
+            ticket_id,
+            {**changes, **dates},
+            owner_id=customer_owner_scope(actor),
+            expected=expected,
         )
         if updated is None:
             raise TicketNotFound("Resource not found")

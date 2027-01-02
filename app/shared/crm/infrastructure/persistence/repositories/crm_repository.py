@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.customers.infrastructure.persistence.models.customer import Customer
 from app.shared.crm.application.queries import CRMFilters
+from app.shared.crm.domain.exceptions import CRMRecordModified
 from app.shared.crm.infrastructure.persistence.integrity_errors import (
     integrity_conflict,
 )
@@ -72,6 +73,32 @@ class CRMRepository[Record](BaseRepository[Record]):
             self.query(owner_id).where(self.model.id == record_id)
         )
         return result.scalar_one_or_none()
+
+    async def get_for_update(
+        self,
+        record_id: UUID,
+        *,
+        owner_id: UUID | None = None,
+        expected: Mapping[str, object] | None = None,
+    ) -> Record | None:
+        """Bloquea la fila hasta guardar y exige que conserve los valores esperados."""
+        result = await self.db.execute(
+            self.query(owner_id)
+            .where(self.model.id == record_id)
+            # Solo esta tabla, sin frenar altas que la referencien.
+            .with_for_update(of=self.model, key_share=True)
+            # La sesión ya puede tener una copia anterior al bloqueo.
+            .execution_options(populate_existing=True)
+        )
+        record = result.scalar_one_or_none()
+        if record is None:
+            return None
+        if any(
+            getattr(record, name) != value for name, value in (expected or {}).items()
+        ):
+            await self.db.rollback()
+            raise CRMRecordModified("Record was modified")
+        return record
 
     async def get_all(
         self, filters: CRMFilters | ListCriteria, *, owner_id: UUID | None = None

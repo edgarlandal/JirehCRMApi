@@ -17,5 +17,9 @@ class CRMConflict(CRMError):
     """El estado actual de los datos impide la operación."""
 
 
+class CRMRecordModified(CRMConflict):
+    """Otra petición cambió el registro después de leerlo."""
+
+
 class CRMInvalidOperation(CRMError):
     """Los datos son válidos por separado, pero incumplen una regla."""
