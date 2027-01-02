@@ -9,14 +9,30 @@ from sqlalchemy import delete, event, inspect, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import selectinload
 
-from app.modules.appointments.application.use_cases.appointment import (
-    AppointmentService,
+from app.modules.appointments.application.dto.appointment import (
+    AppointmentChanges,
+    CreateAppointment,
+)
+from app.modules.appointments.application.use_cases.create_appointment import (
+    CreateAppointmentUseCase,
+)
+from app.modules.appointments.application.use_cases.get_appointment import (
+    GetAppointmentUseCase,
+)
+from app.modules.appointments.application.use_cases.list_appointments import (
+    ListAppointmentsUseCase,
+)
+from app.modules.appointments.application.use_cases.update_appointment import (
+    UpdateAppointmentUseCase,
+)
+from app.modules.appointments.domain.repositories.appointment_repository import (
+    AppointmentCriteria,
 )
 from app.modules.appointments.infrastructure.persistence.models.appointment import (
     Appointment,
 )
-from app.modules.appointments.infrastructure.persistence.repositories.appointment import (
-    AppointmentRepository,
+from app.modules.appointments.infrastructure.persistence.repositories.sqlalchemy_appointment_repository import (
+    SQLAlchemyAppointmentRepository,
 )
 from app.modules.appointments.presentation.http.schemas.appointment import (
     AppointmentCreate,
@@ -249,6 +265,33 @@ class InteractionOperations:
         return SimpleNamespace(items=items, total=total)
 
 
+class AppointmentOperations:
+    """Ofrece los casos de uso con la forma de los servicios aún sin migrar."""
+
+    def __init__(self, repo, relations):
+        self.repo = repo
+        self.relations = relations
+
+    async def create(self, data, actor):
+        return await CreateAppointmentUseCase(self.repo, self.relations).execute(
+            CreateAppointment(**data.model_dump()), actor
+        )
+
+    async def update(self, record_id, data, actor):
+        return await UpdateAppointmentUseCase(self.repo, self.relations).execute(
+            record_id, AppointmentChanges(**data.model_dump(exclude_unset=True)), actor
+        )
+
+    async def get_by_id(self, record_id, actor):
+        return await GetAppointmentUseCase(self.repo).execute(record_id, actor)
+
+    async def get_all(self, filters, actor):
+        items, total = await ListAppointmentsUseCase(self.repo).execute(
+            AppointmentCriteria(**filters.model_dump()), actor
+        )
+        return SimpleNamespace(items=items, total=total)
+
+
 @pytest_asyncio.fixture
 async def crm(db_session, test_user, admin_user):
     relations = CRMRelations(
@@ -266,7 +309,9 @@ async def crm(db_session, test_user, admin_user):
         interaction=InteractionOperations(
             SQLAlchemyInteractionRepository(db_session), relations
         ),
-        appointment=AppointmentService(AppointmentRepository(db_session), relations),
+        appointment=AppointmentOperations(
+            SQLAlchemyAppointmentRepository(db_session), relations
+        ),
         ticket=tickets,
         comment=TicketCommentService(TicketCommentRepository(db_session), tickets),
     )

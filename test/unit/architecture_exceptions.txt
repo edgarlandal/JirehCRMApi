@@ -2,8 +2,6 @@
 # al corregir uno, elimina su línea.
 app/core/security.py -> app.modules.auth.infrastructure.security.tokens
 app/core/security.py -> app.modules.users.infrastructure.services.argon2_password_hasher
-app/modules/appointments/application/dto/appointment.py -> pydantic
-app/modules/appointments/application/use_cases/appointment.py -> app.modules.appointments.infrastructure.persistence.models.appointment
 app/modules/auth/application/use_cases/authenticate.py -> app.core.config
 app/modules/auth/application/use_cases/authenticate.py -> app.modules.auth.infrastructure.persistence.repositories.sqlalchemy_refresh_token_repository
 app/modules/auth/application/use_cases/authenticate.py -> app.modules.auth.infrastructure.security.tokens

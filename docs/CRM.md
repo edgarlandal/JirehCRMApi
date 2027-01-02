@@ -17,7 +17,7 @@ Se implementan modelos, esquemas, repositorios, servicios, migraciones y rutas H
 
 Cada modulo mantiene DTO/casos de uso en `application/`, modelos/repositorios en `infrastructure/persistence/` y endpoints/esquemas en `presentation/http/`. `presentation/http/dependencies.py` de cada modulo ensambla las dependencias y `app/main.py` monta sus routers.
 
-El catálogo, los clientes, los contactos y las interacciones ya siguen la estructura estándar: entidad, un caso de uso por operación y repositorio que devuelve entidades. Los demás recursos conservan una clase `...Service` que agrupa sus operaciones.
+El catálogo, los clientes, los contactos, las interacciones y las citas ya siguen la estructura estándar: entidad, un caso de uso por operación y repositorio que devuelve entidades. Los demás recursos conservan una clase `...Service` que agrupa sus operaciones.
 
 ## Endpoints
 
@@ -91,7 +91,7 @@ Repetir el estado actual es idempotente. Resolver establece `resolved_at`; cerra
 
 ## Consultas y uso de servicios
 
-Salvo en el catálogo, los clientes, los contactos y las interacciones, cada servicio recibe su repositorio y cada operación pública recibe el usuario autenticado:
+Salvo en el catálogo, los clientes, los contactos, las interacciones y las citas, cada servicio recibe su repositorio y cada operación pública recibe el usuario autenticado:
 
 ```python
 from app.modules.tickets.infrastructure.persistence.repositories.ticket import (
