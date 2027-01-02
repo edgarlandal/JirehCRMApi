@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Any, ClassVar, Protocol
 from uuid import UUID
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import ColumnElement, Select, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +21,7 @@ from app.shared.crm.infrastructure.persistence.repositories.base_repository impo
 )
 
 MAX_PAGE_SIZE = 100
+NON_FILTERS = frozenset({"limit", "offset", "order_by", "order"})
 DATE_FILTERS = {
     "created_from": ("created_at", True),
     "created_until": ("created_at", False),
@@ -107,11 +108,17 @@ class CRMRepository[Record](BaseRepository[Record]):
         self, filters: CRMFilters | ListCriteria, *, owner_id: UUID | None = None
     ) -> tuple[list[Record], int]:
         query = self._apply_filters(self.query(owner_id), filters)
-        query = query.order_by(self.model.created_at.desc(), self.model.id.desc())
+        query = query.order_by(*self._ordering(filters))
         # Keep bounds even when a caller bypasses schema validation.
         limit = min(max(filters.limit, 1), MAX_PAGE_SIZE)
         offset = max(filters.offset, 0)
         return await self.get_pagination(query, limit, offset)
+
+    def _ordering(
+        self, filters: CRMFilters | ListCriteria
+    ) -> tuple[ColumnElement, ...]:
+        """Más recientes primero; un recurso puede ofrecer otros órdenes."""
+        return self.model.created_at.desc(), self.model.id.desc()
 
     def _apply_filters(
         self, query: Select, filters: CRMFilters | ListCriteria
@@ -121,7 +128,7 @@ class CRMRepository[Record](BaseRepository[Record]):
             filters.model_dump() if isinstance(filters, CRMFilters) else asdict(filters)
         )
         for name, value in values.items():
-            if value is None or name in {"limit", "offset"}:
+            if value is None or name in NON_FILTERS:
                 continue
             if name == "search":
                 query = self._apply_search(query, value)

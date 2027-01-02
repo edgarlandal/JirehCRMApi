@@ -797,6 +797,75 @@ async def test_appointment_is_moved_filtered_and_keeps_a_valid_interval(
         assert response.json()["items"] == expected
 
 
+async def test_appointments_are_ordered_by_start_with_stable_pages(
+    client, api_crm, user_token, test_user
+):
+    headers = auth(user_token)
+    root = "/api/v1/appointments"
+    # Creadas sin orden de fecha y con empates, que se resuelven por id.
+    for day in (3, 1, 2, 1, 1):
+        response = await client.post(
+            root,
+            headers=headers,
+            json={
+                "customer_id": api_crm["customers"]["id"],
+                "assigned_to_id": str(test_user.id),
+                "title": "Visita",
+                "starts_at": f"2030-01-0{day}T10:00:00Z",
+                "ends_at": f"2030-01-0{day}T11:00:00Z",
+            },
+        )
+        assert response.status_code == 201
+
+    async def read_pages(**params):
+        items = []
+        for offset in (0, 2, 4):
+            response = await client.get(
+                root,
+                headers=headers,
+                params={
+                    "starts_from": "2030-01-01T00:00:00Z",
+                    "limit": 2,
+                    "offset": offset,
+                    **params,
+                },
+            )
+            assert response.status_code == 200, response.text
+            assert response.json()["total"] == 5
+            items += response.json()["items"]
+        return items
+
+    def keys(items, field):
+        return [(item[field], item["id"]) for item in items]
+
+    ascending = keys(await read_pages(order_by="starts_at"), "starts_at")
+    assert len(ascending) == 5
+    assert ascending == sorted(ascending)
+    explicit = await read_pages(order_by="starts_at", order="asc")
+    assert keys(explicit, "starts_at") == ascending
+    descending = await read_pages(order_by="starts_at", order="desc")
+    assert keys(descending, "starts_at") == ascending[::-1]
+    default = keys(await read_pages(), "created_at")
+    assert default == sorted(default, reverse=True)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"order_by": "title"},
+        {"order_by": ""},
+        {"order_by": "starts_at", "order": "up"},
+        {"order": "desc"},
+    ],
+)
+async def test_appointment_order_only_accepts_listed_values(client, user_token, params):
+    response = await client.get(
+        "/api/v1/appointments", params=params, headers=auth(user_token)
+    )
+    assert response.status_code == 422
+    assert "Extra inputs" not in response.text
+
+
 async def test_ticket_defaults_partial_update_and_filters(
     client, api_crm, user_token, test_user
 ):

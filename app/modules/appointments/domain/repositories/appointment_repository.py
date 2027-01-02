@@ -7,7 +7,11 @@ from typing import Protocol
 from uuid import UUID
 
 from app.modules.appointments.domain.entities.appointment import Appointment
-from app.modules.appointments.domain.enums import AppointmentStatus
+from app.modules.appointments.domain.enums import (
+    AppointmentOrderField,
+    AppointmentStatus,
+    SortOrder,
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -22,6 +26,8 @@ class AppointmentCriteria:
     starts_until: datetime | None = None
     created_from: datetime | None = None
     created_until: datetime | None = None
+    order_by: AppointmentOrderField | None = None
+    order: SortOrder | None = None
     limit: int = 20
     offset: int = 0
 

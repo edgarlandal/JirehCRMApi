@@ -6,7 +6,7 @@ Actualizado el 1 de enero de 2027, tras la etapa 10 del [plan de trabajo](PLAN_D
 
 - La API está completa para su alcance actual: autenticación, usuarios, administración y siete recursos CRM (28 rutas, 47 operaciones). `docs/openapi.json` coincide con el código.
 - `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments` y `tickets` cumplen la arquitectura y sirven de plantilla. En `ticket_comments`, la capa de aplicación ya no depende de FastAPI, pero sí de su modelo ORM y de Pydantic.
-- **La suite está en verde: 355 pruebas pasan.**
+- **La suite está en verde: 360 pruebas pasan.**
 - **No está lista para producción.** Falta la etapa de despliegue; Nginx tiene un dominio de ejemplo.
 
 ## Estado por módulo
@@ -28,9 +28,9 @@ Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 
 | Comprobación | Resultado |
 | --- | --- |
-| `test/integration` | 220 pasan y 16 se omiten: requieren PostgreSQL |
+| `test/integration` | 225 pasan y 16 se omiten: requieren PostgreSQL |
 | `test/unit` y `test/test_logging.py` | 135 pasan |
-| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 236 pruebas de integración pasan tras restringir la edición de comentarios |
+| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 241 pruebas de integración pasan tras añadir el orden de citas |
 | `scripts/security_probes.py` | 7 pasan, 7 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
 | Límites entre capas | 12 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
@@ -68,4 +68,4 @@ Ninguno reproducido pendiente.
 
 ## Siguientes pasos sugeridos
 
-El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 10 está implementada; sigue su prueba de cierre. A petición del front, los siete PATCH ya aceptan `expected_updated_at` y solo el autor o un `ADMIN` edita un comentario; falta el orden de citas. Después continúa la etapa 11: comentarios.
+El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 10 está implementada; sigue su prueba de cierre. A petición del front, los siete PATCH aceptan `expected_updated_at`, solo el autor o un `ADMIN` edita un comentario y las citas se ordenan por inicio. Continúa la etapa 11: comentarios.

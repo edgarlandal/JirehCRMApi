@@ -458,7 +458,7 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 - **Login:** se envía como formulario (`application/x-www-form-urlencoded`), con el correo en `username`. Credenciales incorrectas devuelven 400, no 401. El correo no distingue mayúsculas.
 - **Tokens:** el de acceso dura 60 minutos y el de renovación 7 días, por defecto. Cada renovación entrega uno nuevo que reemplaza al anterior. Haz una sola renovación a la vez: reutilizar uno viejo cierra la sesión.
 - **Orígenes permitidos por defecto:** `http://localhost:3000` y `http://localhost:5173`.
-- **Listados:** `limit` (máximo 100) y `offset`; responden `items`, `total`, `limit` y `offset`.
+- **Listados:** `limit` (máximo 100) y `offset`; responden `items`, `total`, `limit` y `offset`. Las citas aceptan `order_by=starts_at` y `order=asc|desc`.
 - **Nombres relacionados:** contactos, interacciones, citas y tickets incluyen campos `*_name` junto a cada identificador; los clientes, `assigned_to_name`, y los comentarios, `author_name`. Son solo de lectura: enviarlos en un alta o edición devuelve 422.
 - **Fechas:** siempre con zona horaria, por ejemplo `2027-01-15T10:00:00Z`.
 - **Edición parcial:** enviar solo lo que cambia. `null` borra un campo opcional y se rechaza en uno obligatorio.
@@ -482,7 +482,7 @@ La API todavía no ofrece lo siguiente, y no está programado:
 
 1. **Cambiar o recuperar la contraseña**, y verificar el correo.
 2. **Indicadores para un panel** de inicio.
-3. **Orden configurable** en los listados, y búsqueda por texto en citas e interacciones.
+3. **Orden configurable** en los listados, salvo el de citas por `starts_at`, y búsqueda por texto en citas e interacciones.
 
 ### Comprobación por módulo
 

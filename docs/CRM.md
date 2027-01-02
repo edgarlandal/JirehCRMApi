@@ -126,7 +126,7 @@ ticket = await UpdateTicketUseCase(tickets, get_crm_relations(db)).execute(
 )
 ```
 
-Los filtros incluyen, según entidad, cliente, contacto, servicio, responsable, estado, prioridad, actividad, canal y fechas. Las fechas de filtro son inclusivas. La búsqueda textual es una subcadena literal; `%` y `_` se escapan. El orden es `created_at DESC, id DESC`, con `offset`, límite inicial 20 y máximo 100. El total corresponde al mismo alcance y filtros.
+Los filtros incluyen, según entidad, cliente, contacto, servicio, responsable, estado, prioridad, actividad, canal y fechas. Las fechas de filtro son inclusivas. La búsqueda textual es una subcadena literal; `%` y `_` se escapan. El orden es `created_at DESC, id DESC`; las citas aceptan además `order_by=starts_at` y `order=asc|desc` (`asc` si se omite), con `id` como desempate en el mismo sentido. Otro valor, u `order` sin `order_by`, devuelve 422. Los listados se paginan con `offset`, límite inicial 20 y máximo 100. El total corresponde al mismo alcance y filtros.
 
 Las respuestas contienen campos escalares y UUID, sin colecciones anidadas. Contactos, interacciones, citas y tickets añaden el nombre de cada registro relacionado (`customer_name`, `contact_name`, `service_name`, `assigned_to_name`, `created_by_name`); los clientes añaden `assigned_to_name`, que es `null` si no tienen responsable, y los comentarios, `author_name`. Se calculan en la misma consulta y son de solo lectura. No requieren carga de relaciones durante serialización. Todas las relaciones tienen `lazy="raise"`; quien necesite navegar relaciones debe cargarlas explícitamente con `selectinload`, como muestran las pruebas.
 
