@@ -13,6 +13,7 @@ from app.modules.tickets.application.use_cases.get_ticket import GetTicketUseCas
 from app.modules.users.domain.entities.user import User
 from app.shared.crm.application.ports.crm_store import CRMStore
 from app.shared.crm.application.use_cases.crm_base import CRMService
+from app.shared.crm.domain.exceptions import CRMRecordNotFound
 
 
 class TicketCommentService(CRMService[TicketComment]):
@@ -38,5 +39,9 @@ class TicketCommentService(CRMService[TicketComment]):
     async def update(
         self, record_id: UUID, data: TicketCommentUpdate, actor: User
     ) -> TicketComment:
-        record = await self.get_by_id(record_id, actor)
-        return await self._update_record(record, data.model_dump(exclude_unset=True))
+        record = await self.repo.get_for_update(
+            record_id, owner_id=self.scope(actor), expected=data.expected()
+        )
+        if record is None:
+            raise CRMRecordNotFound("Resource not found")
+        return await self._update_record(record, data.changes())

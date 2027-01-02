@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, ClassVar
+from typing import Annotated, Any, ClassVar
 from uuid import UUID
 
 from pydantic import (
@@ -31,13 +31,26 @@ class CRMInput(BaseModel):
 
 class CRMPatch(CRMInput):
     nonnullable: ClassVar[set[str]] = set()
+    expected_updated_at: UTCDateTime | None = None
 
     @model_validator(mode="after")
     def reject_explicit_null(self):
-        for field in self.model_fields_set & self.nonnullable:
+        for field in self.model_fields_set & (
+            self.nonnullable | {"expected_updated_at"}
+        ):
             if getattr(self, field) is None:
                 raise ValueError(f"{field} cannot be null")
         return self
+
+    def changes(self) -> dict[str, Any]:
+        """Solo los campos editables enviados."""
+        return self.model_dump(exclude_unset=True, exclude={"expected_updated_at"})
+
+    def expected(self) -> dict[str, object]:
+        """Valores que el registro debe conservar para aceptar la edición."""
+        if self.expected_updated_at is None:
+            return {}
+        return {"updated_at": self.expected_updated_at}
 
 
 class CRMResponse(BaseModel):

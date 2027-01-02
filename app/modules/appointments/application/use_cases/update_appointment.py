@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from dataclasses import replace
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from app.modules.users.domain.entities.user import User
 from app.shared.crm.application.reassignment_log import log_reassignment
 from app.shared.crm.application.use_cases.crm_access import customer_owner_scope
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
+from app.shared.crm.domain.policies.unmodified import ensure_unmodified
 
 
 class UpdateAppointmentUseCase:
@@ -24,17 +26,25 @@ class UpdateAppointmentUseCase:
         self.relations = relations
 
     async def execute(
-        self, appointment_id: UUID, changes: AppointmentChanges, actor: User
+        self,
+        appointment_id: UUID,
+        changes: AppointmentChanges,
+        actor: User,
+        expected: Mapping[str, object] | None = None,
     ) -> Appointment:
         previous = await GetAppointmentUseCase(self.appointments).execute(
             appointment_id, actor
         )
+        ensure_unmodified(previous, expected)
         # Reconstruir la entidad valida el intervalo resultante, aunque solo
         # cambie uno de sus extremos.
         replace(previous, **changes)
         await self.relations.validate_links(changes, actor, previous)
         updated = await self.appointments.update(
-            appointment_id, changes, owner_id=customer_owner_scope(actor)
+            appointment_id,
+            changes,
+            owner_id=customer_owner_scope(actor),
+            expected=expected,
         )
         if updated is None:
             raise AppointmentNotFound("Resource not found")

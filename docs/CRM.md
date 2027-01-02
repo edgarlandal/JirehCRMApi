@@ -69,7 +69,18 @@ Los responsables deben existir y estar activos al asignarse. `GET /api/v1/users/
 
 Los textos se recortan y validan: nombres y asuntos hasta 255 caracteres, contenido hasta 20 000, identificador fiscal 64, teléfono 50, categoría 100, ubicación 500 y URL 2048. Se validan correos y URLs HTTP/HTTPS. No se impone unicidad comercial a nombres o identificadores fiscales sin una regla de negocio explícita.
 
-Las entradas rechazan campos desconocidos, fechas sin zona y `null` en campos obligatorios. Los PATCH usan `model_dump(exclude_unset=True)`: omitir conserva el valor; `null` limpia únicamente campos opcionales; `False` se conserva. Las fechas de entrada se normalizan a UTC; PostgreSQL almacena `TIMESTAMP WITH TIME ZONE`. La cita se valida sobre el intervalo resultante completo y tiene el CHECK `ends_at > starts_at`.
+Las entradas rechazan campos desconocidos, fechas sin zona y `null` en campos obligatorios. En los PATCH, omitir conserva el valor; `null` limpia únicamente campos opcionales; `False` se conserva. Las fechas de entrada se normalizan a UTC; PostgreSQL almacena `TIMESTAMP WITH TIME ZONE`. La cita se valida sobre el intervalo resultante completo y tiene el CHECK `ends_at > starts_at`.
+
+### Ediciones simultáneas
+
+Los siete PATCH aceptan `expected_updated_at`, opcional: el `updated_at` que tenía el registro cuando el usuario empezó a editarlo.
+
+- Si ya no coincide con el guardado, responden 409 `{"detail": "Record was modified"}` y no guardan nada. La comparación y la escritura ocurren con la fila bloqueada, así que de dos ediciones simultáneas con el mismo valor solo una tiene éxito.
+- Debe reenviarse el **texto exacto** que devolvió la API. `Date` de JavaScript pierde los microsegundos y provocaría un 409 falso.
+- `null` o una fecha sin zona devuelven 422. El campo no se guarda ni cuenta como cambio.
+- Los permisos y el 404 se comprueban antes; las reglas de negocio, como las transiciones de un ticket, después.
+- Toda edición que modifica algún valor cambia `updated_at`. Un PATCH que no modifica nada responde 200 y conserva la fecha.
+- Sin el campo, la última edición prevalece. `/archive` y `/deactivate` no lo aceptan.
 
 Los repositorios son la única capa que confirma las mutaciones (`commit`, `refresh`, `rollback`), siguiendo `UserRepository`. Los servicios validan y autorizan antes de persistir. Una mutación corresponde a una transacción; no deben componerse varias llamadas de escritura suponiendo atomicidad conjunta.
 
@@ -89,7 +100,7 @@ Los tickets nacen en `OPEN`; el cliente de la API no controla `resolved_at` ni `
 
 Repetir el estado actual es idempotente. Resolver establece `resolved_at`; cerrar conserva esa fecha y establece `closed_at`; reabrir a `OPEN` limpia ambas. No se permite cerrar sin resolver. Un CHECK adicional protege la coherencia entre estados y fechas.
 
-Si otra petición cambia el estado mientras se procesa un PATCH que también lo envía, la segunda recibe 409 `Record was modified` y no guarda nada. Los PATCH que no incluyen `status` no se rechazan por ese motivo.
+Aunque no se envíe `expected_updated_at`, si otra petición cambia el estado mientras se procesa un PATCH que también lo envía, la segunda recibe 409 `Record was modified` y no guarda nada. Los PATCH que no incluyen `status` no se rechazan por ese motivo.
 
 ## Consultas y uso de servicios
 

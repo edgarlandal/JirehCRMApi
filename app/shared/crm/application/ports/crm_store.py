@@ -1,5 +1,6 @@
 """Storage capabilities used by services, independent of SQLAlchemy sessions."""
 
+from collections.abc import Mapping
 from typing import Any, Protocol, TypeVar
 from uuid import UUID
 
@@ -23,6 +24,14 @@ class CRMStore(ScopedRecordReader[Record], Protocol[Record]):
     async def get_all(
         self, filters: CRMFilters, *, owner_id: UUID | None = None
     ) -> tuple[list[Record], int]: ...
+
+    async def get_for_update(
+        self,
+        record_id: UUID,
+        *,
+        owner_id: UUID | None = None,
+        expected: Mapping[str, object] | None = None,
+    ) -> Record | None: ...
 
     async def create(self, record: Record) -> Record: ...
 

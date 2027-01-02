@@ -34,7 +34,10 @@ class ContactRepository(Protocol):
         /,
         *,
         owner_id: UUID | None = None,
-    ) -> Contact | None: ...
+        expected: Mapping[str, object] | None = None,
+    ) -> Contact | None:
+        """Rechaza el cambio si algún valor guardado ya no es el de ``expected``."""
+        ...
 
     async def get_by_id(
         self, contact_id: UUID, /, *, owner_id: UUID | None = None

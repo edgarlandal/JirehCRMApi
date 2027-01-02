@@ -90,6 +90,7 @@ async def update_appointment(
 ):
     return await UpdateAppointmentUseCase(appointments, relations).execute(
         appointment_id,
-        AppointmentChanges(**data.model_dump(exclude_unset=True)),
+        AppointmentChanges(**data.changes()),
         actor,
+        data.expected(),
     )

@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from uuid import UUID
 
 from loguru import logger
@@ -17,6 +18,7 @@ from app.shared.crm.application.use_cases.crm_access import (
     require_administrator,
 )
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
+from app.shared.crm.domain.policies.unmodified import ensure_unmodified
 
 
 class UpdateCustomerUseCase:
@@ -25,14 +27,23 @@ class UpdateCustomerUseCase:
         self.relations = relations
 
     async def execute(
-        self, customer_id: UUID, changes: CustomerChanges, actor: User
+        self,
+        customer_id: UUID,
+        changes: CustomerChanges,
+        actor: User,
+        expected: Mapping[str, object] | None = None,
     ) -> Customer:
         previous = await GetCustomerUseCase(self.customers).execute(customer_id, actor)
         if "assigned_to_id" in changes:
             require_administrator(actor)
+        ensure_unmodified(previous, expected)
+        if "assigned_to_id" in changes:
             await self.relations.validate_assignee(changes["assigned_to_id"])
         updated = await self.customers.update(
-            customer_id, changes, owner_id=customer_owner_scope(actor)
+            customer_id,
+            changes,
+            owner_id=customer_owner_scope(actor),
+            expected=expected,
         )
         if updated is None:
             raise CustomerNotFound("Resource not found")

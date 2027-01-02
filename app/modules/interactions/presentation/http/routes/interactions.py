@@ -90,6 +90,7 @@ async def update_interaction(
 ):
     return await UpdateInteractionUseCase(interactions, relations).execute(
         interaction_id,
-        InteractionChanges(**data.model_dump(exclude_unset=True)),
+        InteractionChanges(**data.changes()),
         actor,
+        data.expected(),
     )

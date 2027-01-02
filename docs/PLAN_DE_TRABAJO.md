@@ -31,7 +31,7 @@ En `ticket_comments`, además, los schemas HTTP solo reexportan los DTO y una cl
 | Límite de peticiones | Cumple | General y por ruta; solo confía en el proxy configurado |
 | Validación de usuarios | Cumple | Longitudes limitadas; rechaza campos desconocidos |
 | Atomicidad | Parcial | El login guarda en varios commits separados |
-| Concurrencia | Parcial | El estado de un ticket está protegido; dos ediciones simultáneas del mismo campo en otros casos aún pueden pisarse |
+| Concurrencia | Cumple | El estado de un ticket está siempre protegido; las demás ediciones, cuando el cliente envía `expected_updated_at` |
 | Registro de operaciones sensibles | Cumple | Administración, archivado de clientes y reasignación de clientes, citas y tickets |
 | Pruebas | Parcial | Suite en verde desde la etapa 1; integración verificada también en PostgreSQL |
 
@@ -462,6 +462,7 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 - **Nombres relacionados:** contactos, interacciones, citas y tickets incluyen campos `*_name` junto a cada identificador; los clientes, `assigned_to_name`, y los comentarios, `author_name`. Son solo de lectura: enviarlos en un alta o edición devuelve 422.
 - **Fechas:** siempre con zona horaria, por ejemplo `2027-01-15T10:00:00Z`.
 - **Edición parcial:** enviar solo lo que cambia. `null` borra un campo opcional y se rechaza en uno obligatorio.
+- **Ediciones simultáneas:** reenviar en `expected_updated_at` el texto exacto de `updated_at`, sin convertirlo con `Date`. Un 409 `Record was modified` indica que hay que recargar el registro. Detalle en [CRM.md](CRM.md#ediciones-simultáneas).
 - **Ticket:** mostrar solo los estados siguientes permitidos, según [CRM.md](CRM.md#estados-de-tickets).
 - **404:** también significa «sin acceso».
 
