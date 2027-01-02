@@ -3,11 +3,28 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.modules.appointments.application.use_cases.appointment import (
-    AppointmentService,
+from app.modules.appointments.application.dto.appointment import (
+    AppointmentChanges,
+    CreateAppointment,
+)
+from app.modules.appointments.application.use_cases.create_appointment import (
+    CreateAppointmentUseCase,
+)
+from app.modules.appointments.application.use_cases.get_appointment import (
+    GetAppointmentUseCase,
+)
+from app.modules.appointments.application.use_cases.list_appointments import (
+    ListAppointmentsUseCase,
+)
+from app.modules.appointments.application.use_cases.update_appointment import (
+    UpdateAppointmentUseCase,
+)
+from app.modules.appointments.domain.repositories.appointment_repository import (
+    AppointmentCriteria,
+    AppointmentRepository,
 )
 from app.modules.appointments.presentation.http.dependencies import (
-    get_appointment_service,
+    get_appointment_repository,
 )
 from app.modules.appointments.presentation.http.schemas.appointment import (
     AppointmentCreate,
@@ -17,9 +34,12 @@ from app.modules.appointments.presentation.http.schemas.appointment import (
 )
 from app.modules.auth.presentation.http.dependencies import ActiveUser
 from app.schemas.pagination import PaginateResponse
+from app.shared.crm.application.use_cases.crm_relations import CRMRelations
+from app.shared.crm.presentation.http.dependencies import get_crm_relations
 
 router = APIRouter(prefix="/appointments", tags=["Appointment"])
-AppointmentDependency = Annotated[AppointmentService, Depends(get_appointment_service)]
+Appointments = Annotated[AppointmentRepository, Depends(get_appointment_repository)]
+Relations = Annotated[CRMRelations, Depends(get_crm_relations)]
 
 
 @router.post(
@@ -28,27 +48,36 @@ AppointmentDependency = Annotated[AppointmentService, Depends(get_appointment_se
 async def create_appointment(
     data: AppointmentCreate,
     actor: ActiveUser,
-    service: AppointmentDependency,
+    appointments: Appointments,
+    relations: Relations,
 ):
-    return await service.create(data, actor)
+    return await CreateAppointmentUseCase(appointments, relations).execute(
+        CreateAppointment(**data.model_dump()), actor
+    )
 
 
 @router.get("", response_model=PaginateResponse[AppointmentResponse])
 async def list_appointments(
     filters: Annotated[AppointmentFilters, Query()],
     actor: ActiveUser,
-    service: AppointmentDependency,
+    appointments: Appointments,
 ):
-    return await service.get_all(filters, actor)
+    records, total = await ListAppointmentsUseCase(appointments).execute(
+        AppointmentCriteria(**filters.model_dump()), actor
+    )
+    return PaginateResponse[AppointmentResponse](
+        items=[AppointmentResponse.model_validate(record) for record in records],
+        total=total,
+        limit=filters.limit,
+        offset=filters.offset,
+    )
 
 
 @router.get("/{appointment_id}", response_model=AppointmentResponse)
 async def get_appointment(
-    appointment_id: UUID,
-    actor: ActiveUser,
-    service: AppointmentDependency,
+    appointment_id: UUID, actor: ActiveUser, appointments: Appointments
 ):
-    return await service.get_by_id(appointment_id, actor)
+    return await GetAppointmentUseCase(appointments).execute(appointment_id, actor)
 
 
 @router.patch("/{appointment_id}", response_model=AppointmentResponse)
@@ -56,6 +85,11 @@ async def update_appointment(
     appointment_id: UUID,
     data: AppointmentUpdate,
     actor: ActiveUser,
-    service: AppointmentDependency,
+    appointments: Appointments,
+    relations: Relations,
 ):
-    return await service.update(appointment_id, data, actor)
+    return await UpdateAppointmentUseCase(appointments, relations).execute(
+        appointment_id,
+        AppointmentChanges(**data.model_dump(exclude_unset=True)),
+        actor,
+    )

@@ -698,6 +698,77 @@ async def test_interaction_history_filters_and_contact_rules(
     }
 
 
+async def test_appointment_is_moved_filtered_and_keeps_a_valid_interval(
+    client, api_crm, user_token, admin_user
+):
+    headers = auth(user_token)
+    today = api_crm["appointments"]
+    response = await client.post(
+        "/api/v1/appointments",
+        headers=headers,
+        json={
+            "customer_id": today["customer_id"],
+            "assigned_to_id": str(admin_user.id),
+            "title": "Visita",
+            "starts_at": "2026-01-10T10:00:00-06:00",
+            "ends_at": "2026-01-10T11:00:00-06:00",
+            "meeting_url": "https://example.com/visita",
+        },
+    )
+    assert response.status_code == 201
+    visit = response.json()
+    assert visit["meeting_url"] == "https://example.com/visita"
+    assert visit["assigned_to_name"] == "Admin User"
+    path = f"/api/v1/appointments/{visit['id']}"
+
+    # Cada extremo se compara con el valor guardado del otro.
+    for patch in (
+        {"starts_at": "2026-01-10T17:00:00Z"},
+        {"ends_at": "2026-01-10T16:00:00Z"},
+    ):
+        response = await client.patch(path, headers=headers, json=patch)
+        assert response.status_code == 422
+        assert response.json() == {"detail": "ends_at must be after starts_at"}
+    assert (await client.get(path, headers=headers)).json() == visit
+
+    response = await client.patch(
+        path,
+        headers=headers,
+        json={
+            "starts_at": "2026-01-12T10:00:00-06:00",
+            "ends_at": "2026-01-12T11:00:00-06:00",
+            "status": "CONFIRMED",
+            "meeting_url": "https://example.com/nueva",
+        },
+    )
+    assert response.status_code == 200
+    moved = response.json()
+    assert moved["starts_at"].startswith("2026-01-12T16:00:00")
+    assert moved["status"] == "CONFIRMED"
+    assert moved["meeting_url"] == "https://example.com/nueva"
+    assert moved["title"] == "Visita"
+
+    for query, expected in (
+        ({}, [moved, today]),
+        ({"status": "CONFIRMED"}, [moved]),
+        ({"assigned_to_id": str(admin_user.id)}, [moved]),
+        ({"contact_id": today["contact_id"]}, [today]),
+        # Los límites son inclusivos y se comparan en UTC.
+        (
+            {
+                "starts_from": "2026-01-12T16:00:00Z",
+                "starts_until": "2026-01-12T16:00:00Z",
+            },
+            [moved],
+        ),
+        ({"starts_until": "2026-01-12T15:59:59Z"}, []),
+    ):
+        response = await client.get(
+            "/api/v1/appointments", params=query, headers=headers
+        )
+        assert response.json()["items"] == expected
+
+
 async def test_customer_partial_update_and_filters(
     client, admin_token, user_token, test_user, admin_user
 ):

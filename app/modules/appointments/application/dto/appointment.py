@@ -1,81 +1,34 @@
+from dataclasses import dataclass
 from datetime import datetime
-from typing import Annotated, ClassVar
+from typing import TypedDict
 from uuid import UUID
 
-from pydantic import Field, HttpUrl, model_validator
-
 from app.modules.appointments.domain.enums import AppointmentStatus
-from app.shared.crm.application.dto.crm_base import (
-    Content,
-    CRMFilters,
-    CRMInput,
-    CRMPatch,
-    CRMResponse,
-    Name,
-    UTCDateTime,
-)
 
 
-class AppointmentCreate(CRMInput):
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreateAppointment:
     customer_id: UUID
     contact_id: UUID | None = None
     assigned_to_id: UUID
-    title: Name
-    description: Content | None = None
-    starts_at: UTCDateTime
-    ends_at: UTCDateTime
+    title: str
+    description: str | None = None
+    starts_at: datetime
+    ends_at: datetime
     status: AppointmentStatus = AppointmentStatus.SCHEDULED
-    location: Annotated[str, Field(min_length=1, max_length=500)] | None = None
-    meeting_url: Annotated[HttpUrl, Field(max_length=2048)] | None = None
-
-    @model_validator(mode="after")
-    def validate_interval(self):
-        if self.ends_at <= self.starts_at:
-            raise ValueError("ends_at must be after starts_at")
-        return self
+    location: str | None = None
+    meeting_url: str | None = None
 
 
-class AppointmentUpdate(CRMPatch):
-    nonnullable: ClassVar[set[str]] = {
-        "assigned_to_id",
-        "title",
-        "starts_at",
-        "ends_at",
-        "status",
-    }
-    contact_id: UUID | None = None
-    assigned_to_id: UUID | None = None
-    title: Name | None = None
-    description: Content | None = None
-    starts_at: UTCDateTime | None = None
-    ends_at: UTCDateTime | None = None
-    status: AppointmentStatus | None = None
-    location: Annotated[str, Field(min_length=1, max_length=500)] | None = None
-    meeting_url: Annotated[HttpUrl, Field(max_length=2048)] | None = None
+class AppointmentChanges(TypedDict, total=False):
+    """Solo los campos enviados: omitir conserva el valor y ``None`` lo borra."""
 
-
-class AppointmentResponse(CRMResponse):
-    customer_id: UUID
     contact_id: UUID | None
     assigned_to_id: UUID
-    created_by_id: UUID
-    title: Name
-    description: Content | None
+    title: str
+    description: str | None
     starts_at: datetime
     ends_at: datetime
     status: AppointmentStatus
-    location: Annotated[str, Field(min_length=1, max_length=500)] | None
+    location: str | None
     meeting_url: str | None
-    customer_name: str
-    contact_name: str | None
-    assigned_to_name: str
-    created_by_name: str
-
-
-class AppointmentFilters(CRMFilters):
-    customer_id: UUID | None = None
-    contact_id: UUID | None = None
-    assigned_to_id: UUID | None = None
-    status: AppointmentStatus | None = None
-    starts_from: UTCDateTime | None = None
-    starts_until: UTCDateTime | None = None
