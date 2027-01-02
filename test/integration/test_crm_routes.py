@@ -6,9 +6,7 @@ import pytest
 import pytest_asyncio
 from loguru import logger
 from sqlalchemy import event, update
-from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.core.database import get_async_db
 from app.main import create_app
 from app.modules.auth.infrastructure.services.jwt_token_service import (
     create_access_token,
@@ -46,24 +44,6 @@ MODIFIED = {"detail": "Record was modified"}
 
 def auth(token):
     return {"Authorization": f"Bearer {token}"}
-
-
-@pytest.fixture
-def postgres_only(engine_test):
-    if engine_test.dialect.name != "postgresql":
-        pytest.skip("Requiere PostgreSQL; lo ejecuta verify_crm_migration")
-
-
-@pytest.fixture
-def independent_sessions(postgres_only, client, engine_test, monkeypatch):
-    """Cada petición usa su propia conexión, como en producción."""
-
-    async def independent_session():
-        async with async_sessionmaker(engine_test, expire_on_commit=False)() as session:
-            yield session
-
-    overrides = client._transport.app.dependency_overrides
-    monkeypatch.setitem(overrides, get_async_db, independent_session)
 
 
 @pytest_asyncio.fixture

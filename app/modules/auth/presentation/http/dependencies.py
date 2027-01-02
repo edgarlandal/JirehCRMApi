@@ -1,12 +1,15 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_db
 from app.modules.auth.application.ports.token_service import TokenService
 from app.modules.auth.application.ports.transaction import Transaction
+from app.modules.auth.application.use_cases.change_password import (
+    ChangePasswordUseCase,
+)
 from app.modules.auth.application.use_cases.login import LoginUseCase
 from app.modules.auth.application.use_cases.logout import LogoutUseCase
 from app.modules.auth.application.use_cases.refresh_session import RefreshSessionUseCase
@@ -54,13 +57,27 @@ def get_transaction(
     return SQLAlchemyTransaction(db)
 
 
+CurrentTransaction = Annotated[Transaction, Depends(get_transaction)]
+
+
 def get_login_use_case(
     users: Users,
     sessions: Sessions,
     tokens: Tokens,
-    transaction: Annotated[Transaction, Depends(get_transaction)],
+    transaction: CurrentTransaction,
 ) -> LoginUseCase:
     return LoginUseCase(users, sessions, Argon2PasswordHasher(), tokens, transaction)
+
+
+def get_change_password_use_case(
+    users: Users,
+    sessions: Sessions,
+    tokens: Tokens,
+    transaction: CurrentTransaction,
+) -> ChangePasswordUseCase:
+    return ChangePasswordUseCase(
+        users, sessions, Argon2PasswordHasher(), tokens, transaction
+    )
 
 
 def get_refresh_session_use_case(
@@ -87,6 +104,7 @@ async def get_current_user(
 
 
 async def get_current_active_user(
+    request: Request,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> User:
     if getattr(current_user, "disabled", False) or not getattr(
@@ -96,6 +114,7 @@ async def get_current_active_user(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="User inactive o disabled",
         )
+    request.state.user_id = current_user.id  # Lo usan los límites por usuario.
     return current_user
 
 

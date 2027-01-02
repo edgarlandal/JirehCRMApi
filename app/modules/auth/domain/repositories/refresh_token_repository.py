@@ -18,4 +18,11 @@ class RefreshTokenRepository(Protocol):
 
     async def revoke(self, token_hash: str, /) -> None: ...
 
+    async def revoke_all(self, user_email: str, /) -> None:
+        """Revoca las sesiones del usuario sin confirmar: lo hace quien llama.
+
+        Exige tener bloqueado al usuario, para que no aparezcan otras entretanto.
+        """
+        ...
+
     async def revoke_family(self, family_id: str, /) -> None: ...

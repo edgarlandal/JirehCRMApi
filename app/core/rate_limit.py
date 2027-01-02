@@ -18,6 +18,11 @@ limiter = Limiter(
 )
 
 
+def user_key(request: Request) -> str:
+    """Agrupa por usuario; la ruta debe exigir `ActiveUser`, que guarda su id."""
+    return str(request.state.user_id)
+
+
 def enforce_default_limits(request: Request) -> None:
     """Aplica el límite general a las rutas sin límite propio.
 

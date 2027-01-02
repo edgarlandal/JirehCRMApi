@@ -33,6 +33,10 @@ class SQLAlchemyRefreshTokenRepository(RefreshTokenRepository):
         return to_domain(model) if model else None
 
     async def rotate(self, current: RefreshToken, new: RefreshToken) -> bool:
+        # Primero el INSERT: su clave foránea bloquea al usuario antes que al token,
+        # en el mismo orden que el cambio de contraseña.
+        self.db.add(to_new_model(new))
+        await self.db.flush()
         result = await self.db.execute(
             update(RefreshTokenModel)
             .where(
@@ -43,9 +47,9 @@ class SQLAlchemyRefreshTokenRepository(RefreshTokenRepository):
             .values(used_at=datetime.now(UTC), revoked=True)
         )
         if result.rowcount != 1:
+            await self.db.rollback()
             return False
 
-        self.db.add(to_new_model(new))
         await self.db.commit()
         return True
 
@@ -58,6 +62,16 @@ class SQLAlchemyRefreshTokenRepository(RefreshTokenRepository):
 
         await self.db.execute(stmt)
         await self.db.commit()
+
+    async def revoke_all(self, user_email: str) -> None:
+        await self.db.execute(
+            update(RefreshTokenModel)
+            .where(
+                RefreshTokenModel.user_email == user_email,
+                RefreshTokenModel.revoked.is_(False),
+            )
+            .values(revoked=True)
+        )
 
     async def revoke_family(self, family_id: str) -> None:
         # Espera a una rotación en curso para que el UPDATE incluya su token nuevo.

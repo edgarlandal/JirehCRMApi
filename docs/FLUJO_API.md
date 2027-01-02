@@ -53,6 +53,8 @@ sequenceDiagram
 
 El diagrama muestra el caso exitoso. `/auth/refresh` permite renovar los tokens usando el refresh token y rota ese token. `/auth/logout` revoca el refresh token enviado; no invalida inmediatamente el access token ya emitido.
 
+`POST /users/me/password` guarda la contraseña nueva, revoca todas las sesiones y crea otra en una sola transacción. Login, renovación y cambio de contraseña bloquean primero al usuario y después sus sesiones: así no se interbloquean ni sobrevive una sesión abierta con la contraseña anterior.
+
 ## 3. Conexiones entre tablas
 
 Cada cliente agrupa contactos, interacciones, citas y tickets. Los comentarios pertenecen a un ticket. Los usuarios son empleados que crean registros, reciben asignaciones y escriben comentarios.

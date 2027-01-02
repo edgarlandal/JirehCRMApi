@@ -13,8 +13,23 @@ class UserRepository(Protocol):
 
     async def update(self, user: User, values: dict[str, object]) -> User: ...
 
-    async def record_login(self, user_id: UUID, at: datetime) -> None:
-        """Anota el acceso sin confirmar: lo hace la transacción de quien llama."""
+    async def record_login(
+        self, user_id: UUID, verified_hash: str, at: datetime
+    ) -> bool:
+        """Anota el acceso; False si la contraseña verificada ya no es la vigente.
+
+        No confirma: lo hace la transacción de quien llama.
+        """
+        ...
+
+    async def replace_password(
+        self, user_id: UUID, current_hash: str, new_hash: str
+    ) -> bool:
+        """Guarda el hash; False si `current_hash` ya no es el vigente.
+
+        No confirma, y hasta entonces nadie puede abrir ni renovar sesiones del
+        usuario.
+        """
         ...
 
     async def delete(self, user: User) -> None: ...

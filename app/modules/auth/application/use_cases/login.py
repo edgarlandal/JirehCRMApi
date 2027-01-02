@@ -1,12 +1,12 @@
-import uuid
 from datetime import UTC, datetime
+from typing import NoReturn
 
 from loguru import logger
 
 from app.modules.auth.application.dto.session import SessionTokens
+from app.modules.auth.application.helpers import new_session
 from app.modules.auth.application.ports.token_service import TokenService
 from app.modules.auth.application.ports.transaction import Transaction
-from app.modules.auth.domain.entities.refresh_token import RefreshToken
 from app.modules.auth.domain.exceptions import InactiveAccount, InvalidCredentials
 from app.modules.auth.domain.repositories.refresh_token_repository import (
     RefreshTokenRepository,
@@ -38,31 +38,31 @@ class LoginUseCase:
             password, user.hashed_password if user else None
         )
         if user is None or not is_valid:
-            logger.warning(
-                "Authentication attempt failed: Invalid credentials",
-                event="auth.login_failed",
-                reason="invalid_credentials",
-            )
-            raise InvalidCredentials("Invalids Credentials")
+            self._reject_credentials()
         if not user.is_active:
             logger.warning(
                 "login_failed", event="auth.login_failed", reason="inactive_account"
             )
             raise InactiveAccount("Inactive user account")
 
-        family_id = str(uuid.uuid4())
-        issued = self.tokens.issue(user.email, family_id)
-        session = RefreshToken(
-            id=None,  # Lo asigna el adaptador de persistencia.
-            user_email=user.email,
-            token_hash=issued.refresh_token_hash,
-            family_id=family_id,
-            expires_at=issued.expires_at,
-        )
+        tokens, session = new_session(self.tokens, user.email)
         async with self.transaction.begin():
-            await self.users.record_login(user.id, datetime.now(UTC))
+            # La contraseña pudo cambiar después de verificarla.
+            if not await self.users.record_login(
+                user.id, user.hashed_password, datetime.now(UTC)
+            ):
+                self._reject_credentials()
             await self.sessions.add(session)
         logger.info(
             "login_succeeded", event="auth.login_succeeded", user_id=str(user.id)
         )
-        return issued.tokens
+        return tokens
+
+    @staticmethod
+    def _reject_credentials() -> NoReturn:
+        logger.warning(
+            "Authentication attempt failed: Invalid credentials",
+            event="auth.login_failed",
+            reason="invalid_credentials",
+        )
+        raise InvalidCredentials("Invalids Credentials")
