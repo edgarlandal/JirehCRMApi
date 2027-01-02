@@ -59,7 +59,7 @@ Los filtros de los esquemas `Filters` se reciben como query parameters, no como 
 
 ## Autorización y validaciones
 
-`ADMIN` activo gestiona todos los recursos. `USER` activo accede únicamente a clientes asignados a él y a sus recursos. Crear un cliente como `USER` fuerza su propia asignación; solo `ADMIN` puede reasignarlo, incluso a `null`. Asignar una cita o ticket a otro empleado **no concede acceso** a ese empleado si no es responsable del cliente. Reasignar el cliente cambia el acceso a todo su historial. El log registra cada reasignación y archivado (`crm.customer_reassigned`, `crm.customer_archived`) con los identificadores de actor, cliente y responsables, sin datos personales.
+`ADMIN` activo gestiona todos los recursos. `USER` activo accede únicamente a clientes asignados a él y a sus recursos. Crear un cliente como `USER` fuerza su propia asignación; solo `ADMIN` puede reasignarlo, incluso a `null`. Asignar una cita o ticket a otro empleado **no concede acceso** a ese empleado si no es responsable del cliente. Reasignar el cliente cambia el acceso a todo su historial. El log registra cada reasignación de un cliente, cita o ticket (`crm.customer_reassigned`, `crm.appointment_reassigned`, `crm.ticket_reassigned`) y el archivado de un cliente (`crm.customer_archived`), con los identificadores de actor, registro y responsables, sin datos personales.
 
 El catálogo es consultable por todos los usuarios activos y administrable solo por `ADMIN`. Los listados pueden incluir registros desactivados para consultar historial y permiten filtrarlos explícitamente. `is_internal` describe el comentario; esta fase solo tiene empleados, sin acceso de clientes externos.
 

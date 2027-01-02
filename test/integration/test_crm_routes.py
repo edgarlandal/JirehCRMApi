@@ -1011,6 +1011,49 @@ async def test_customer_reassignment_and_archive_are_logged_without_personal_dat
     ]
 
 
+@pytest.mark.parametrize("resource", ["appointment", "ticket"])
+async def test_reassignments_are_logged_only_when_the_assignee_changes(
+    client, api_crm, user_token, test_user, admin_user, resource
+):
+    record = api_crm[f"{resource}s"]
+    previous = record["assigned_to_id"]
+    events = []
+    sink = logger.add(lambda message: events.append(message.record["extra"]))
+    try:
+        for payload in (
+            {"assigned_to_id": str(admin_user.id), "description": "Privado"},
+            {"assigned_to_id": str(admin_user.id)},
+            {"description": "Otro dato privado"},
+        ):
+            response = await client.patch(
+                f"/api/v1/{resource}s/{record['id']}",
+                headers=auth(user_token),
+                json=payload,
+            )
+            assert response.status_code == 200
+    finally:
+        logger.remove(sink)
+
+    logged = [
+        {
+            key: value
+            for key, value in extra.items()
+            if key not in {"correlation_id", "serialized"}
+        }
+        for extra in events
+        if str(extra.get("event", "")).startswith("crm.")
+    ]
+    assert logged == [
+        {
+            "event": f"crm.{resource}_reassigned",
+            "actor_id": str(test_user.id),
+            f"{resource}_id": record["id"],
+            "previous_assigned_to_id": previous,
+            "assigned_to_id": str(admin_user.id),
+        }
+    ]
+
+
 async def test_relation_removed_before_saving_returns_conflict(
     client, api_crm, user_token, monkeypatch
 ):

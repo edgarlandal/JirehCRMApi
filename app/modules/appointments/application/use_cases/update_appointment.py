@@ -11,6 +11,7 @@ from app.modules.appointments.domain.repositories.appointment_repository import 
     AppointmentRepository,
 )
 from app.modules.users.domain.entities.user import User
+from app.shared.crm.application.reassignment_log import log_reassignment
 from app.shared.crm.application.use_cases.crm_access import customer_owner_scope
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
 
@@ -37,4 +38,11 @@ class UpdateAppointmentUseCase:
         )
         if updated is None:
             raise AppointmentNotFound("Resource not found")
+        log_reassignment(
+            "appointment",
+            updated.id,
+            previous_id=previous.assigned_to_id,
+            current_id=updated.assigned_to_id,
+            actor=actor,
+        )
         return updated

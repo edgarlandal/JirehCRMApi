@@ -8,6 +8,7 @@ from app.modules.tickets.domain.exceptions import TicketNotFound
 from app.modules.tickets.domain.policies.transitions import transition_dates
 from app.modules.tickets.domain.repositories.ticket_repository import TicketRepository
 from app.modules.users.domain.entities.user import User
+from app.shared.crm.application.reassignment_log import log_reassignment
 from app.shared.crm.application.use_cases.crm_access import customer_owner_scope
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
 
@@ -34,4 +35,11 @@ class UpdateTicketUseCase:
         )
         if updated is None:
             raise TicketNotFound("Resource not found")
+        log_reassignment(
+            "ticket",
+            updated.id,
+            previous_id=previous.assigned_to_id,
+            current_id=updated.assigned_to_id,
+            actor=actor,
+        )
         return updated

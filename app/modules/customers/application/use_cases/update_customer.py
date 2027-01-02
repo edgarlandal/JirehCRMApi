@@ -11,6 +11,7 @@ from app.modules.customers.domain.repositories.customer_repository import (
     CustomerRepository,
 )
 from app.modules.users.domain.entities.user import User
+from app.shared.crm.application.reassignment_log import log_reassignment
 from app.shared.crm.application.use_cases.crm_access import (
     customer_owner_scope,
     require_administrator,
@@ -42,15 +43,13 @@ class UpdateCustomerUseCase:
     def _log_sensitive_changes(
         previous: Customer, updated: Customer, actor: User
     ) -> None:
-        if updated.assigned_to_id != previous.assigned_to_id:
-            logger.info(
-                "customer_reassigned",
-                event="crm.customer_reassigned",
-                actor_id=str(actor.id),
-                customer_id=str(updated.id),
-                previous_assigned_to_id=_as_text(previous.assigned_to_id),
-                assigned_to_id=_as_text(updated.assigned_to_id),
-            )
+        log_reassignment(
+            "customer",
+            updated.id,
+            previous_id=previous.assigned_to_id,
+            current_id=updated.assigned_to_id,
+            actor=actor,
+        )
         if (
             updated.status != previous.status
             and updated.status == CustomerStatus.INACTIVE
@@ -61,8 +60,3 @@ class UpdateCustomerUseCase:
                 actor_id=str(actor.id),
                 customer_id=str(updated.id),
             )
-
-
-def _as_text(user_id: UUID | None) -> str | None:
-    """El log solo conserva tipos simples."""
-    return str(user_id) if user_id is not None else None
