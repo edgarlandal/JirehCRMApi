@@ -12,13 +12,13 @@ Compara el código (31 de diciembre de 2026, commit `40af406`) con [AGENTS.md](.
 
 | Módulo | Le falta | Imports indebidos en `application/` |
 | --- | --- | --- |
-| `users`, `catalog`, `customers` | Nada: son la plantilla para los demás | Ninguno |
+| `users`, `catalog`, `customers`, `contacts` | Nada: son la plantilla para los demás | Ninguno |
 | `auth` | Entidad, contrato, excepciones, DTO, mapper | FastAPI, configuración, repositorio y tokens concretos |
-| `contacts`, `interactions`, `ticket_comments` | Entidad, contrato, excepciones, mapper, schemas propios | Modelos ORM propios y Pydantic |
+| `interactions`, `ticket_comments` | Entidad, contrato, excepciones, mapper, schemas propios | Modelos ORM propios y Pydantic |
 | `appointments`, `tickets` | Lo mismo | Lo mismo |
 | `shared/crm` | No es un módulo, pero todos los CRM dependen de él | Pydantic y paginación |
 
-En los cinco módulos CRM pendientes, además, los schemas HTTP solo reexportan los DTO y una clase `...Service` agrupa varias operaciones.
+En los cuatro módulos CRM pendientes, además, los schemas HTTP solo reexportan los DTO y una clase `...Service` agrupa varias operaciones.
 
 ### Por tema
 
@@ -255,19 +255,19 @@ Los módulos siguen el orden de sus dependencias, del más simple al más comple
 - **Objetivo:** `contacts` cumple el estándar completo sin cambiar su contrato.
 - **Rama:** `etapa-07-contactos`
 
-- [ ] **Paso 7.1.** Crear en `domain/` la entidad `Contact`, sus excepciones y el contrato del repositorio. Aún sin conectar.
+- [x] **Paso 7.1.** Crear en `domain/` la entidad `Contact`, sus excepciones y el contrato del repositorio. Aún sin conectar.
   - Commit: `refactor(contacts): agregar entidad, excepciones y contrato`
   - Terminado cuando: la suite sigue en verde y `domain/` solo importa la biblioteca estándar y su dominio.
-- [ ] **Paso 7.2.** Crear el mapper y adaptar el repositorio. Conserva el alcance a través del cliente.
+- [x] **Paso 7.2.** Crear el mapper y adaptar el repositorio. Conserva el alcance a través del cliente.
   - Commit: `refactor(contacts): separar persistencia con mapper y repositorio`
   - Terminado cuando: el repositorio devuelve entidades y conserva el alcance y los filtros.
-- [ ] **Paso 7.3.** Crear un caso de uso por operación: crear, listar, consultar, editar y desactivar. Conectarlos en `dependencies.py` y en las rutas.
+- [x] **Paso 7.3.** Crear un caso de uso por operación: crear, listar, consultar, editar y desactivar. Conectarlos en `dependencies.py` y en las rutas.
   - Commit: `refactor(contacts): dividir el servicio en casos de uso`
   - Terminado cuando: las rutas usan los casos nuevos, `application/` no importa FastAPI ni ORM y OpenAPI es idéntico.
-- [ ] **Paso 7.4.** Definir los schemas HTTP en `presentation/` y dejar los DTO en `application/`.
+- [x] **Paso 7.4.** Definir los schemas HTTP en `presentation/` y dejar los DTO en `application/`.
   - Commit: `refactor(contacts): separar schemas HTTP de los DTO`
   - Terminado cuando: cada capa usa sus propios tipos y OpenAPI es idéntico.
-- [ ] **Paso 7.5.** Eliminar el servicio anterior y lo que quede sin uso.
+- [x] **Paso 7.5.** Eliminar el servicio anterior y lo que quede sin uso.
   - Commit: `refactor(contacts): retirar el servicio anterior`
   - Terminado cuando: el módulo sale de la lista de excepciones de la prueba de arquitectura.
 

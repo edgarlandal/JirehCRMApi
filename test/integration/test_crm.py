@@ -37,10 +37,21 @@ from app.modules.catalog.infrastructure.persistence.models.service import Servic
 from app.modules.catalog.infrastructure.persistence.repositories.sqlalchemy_service_repository import (
     SQLAlchemyServiceRepository,
 )
-from app.modules.contacts.application.use_cases.contact import ContactService
+from app.modules.contacts.application.dto.contact import ContactChanges, CreateContact
+from app.modules.contacts.application.use_cases.create_contact import (
+    CreateContactUseCase,
+)
+from app.modules.contacts.application.use_cases.get_contact import GetContactUseCase
+from app.modules.contacts.application.use_cases.list_contacts import (
+    ListContactsUseCase,
+)
+from app.modules.contacts.application.use_cases.update_contact import (
+    UpdateContactUseCase,
+)
+from app.modules.contacts.domain.repositories.contact_repository import ContactCriteria
 from app.modules.contacts.infrastructure.persistence.models.contact import Contact
-from app.modules.contacts.infrastructure.persistence.repositories.contact import (
-    ContactRepository,
+from app.modules.contacts.infrastructure.persistence.repositories.sqlalchemy_contact_repository import (
+    SQLAlchemyContactRepository,
 )
 from app.modules.contacts.presentation.http.schemas.contact import (
     ContactCreate,
@@ -168,11 +179,38 @@ class CustomerOperations:
         return SimpleNamespace(items=items, total=total)
 
 
+class ContactOperations:
+    """Ofrece los casos de uso con la forma de los servicios aún sin migrar."""
+
+    def __init__(self, repo, relations):
+        self.repo = repo
+        self.relations = relations
+
+    async def create(self, data, actor):
+        return await CreateContactUseCase(self.repo, self.relations).execute(
+            CreateContact(**data.model_dump()), actor
+        )
+
+    async def update(self, record_id, data, actor):
+        return await UpdateContactUseCase(self.repo).execute(
+            record_id, ContactChanges(**data.model_dump(exclude_unset=True)), actor
+        )
+
+    async def get_by_id(self, record_id, actor):
+        return await GetContactUseCase(self.repo).execute(record_id, actor)
+
+    async def get_all(self, filters, actor):
+        items, total = await ListContactsUseCase(self.repo).execute(
+            ContactCriteria(**filters.model_dump()), actor
+        )
+        return SimpleNamespace(items=items, total=total)
+
+
 @pytest_asyncio.fixture
 async def crm(db_session, test_user, admin_user):
     relations = CRMRelations(
         customers=SQLAlchemyCustomerRepository(db_session),
-        contacts=ContactRepository(db_session),
+        contacts=SQLAlchemyContactRepository(db_session),
         users=SQLAlchemyUserRepository(db_session),
         catalog=SQLAlchemyServiceRepository(db_session),
     )
@@ -181,7 +219,7 @@ async def crm(db_session, test_user, admin_user):
         customer=CustomerOperations(
             SQLAlchemyCustomerRepository(db_session), relations
         ),
-        contact=ContactService(ContactRepository(db_session), relations),
+        contact=ContactOperations(SQLAlchemyContactRepository(db_session), relations),
         interaction=InteractionService(InteractionRepository(db_session), relations),
         appointment=AppointmentService(AppointmentRepository(db_session), relations),
         ticket=tickets,
@@ -572,7 +610,9 @@ async def test_archive_preserves_history_and_blocks_new_resources(crm, test_user
 async def test_hard_delete_referenced_records_is_restricted(crm, db_session, resource):
     record = getattr(crm, resource)
     record_id = record.id
-    model = {"customer": Customer, "service": Service}.get(resource, type(record))
+    model = {"customer": Customer, "contact": Contact, "service": Service}.get(
+        resource, type(record)
+    )
     with pytest.raises(IntegrityError):
         await db_session.execute(delete(model).where(model.id == record_id))
         await db_session.commit()

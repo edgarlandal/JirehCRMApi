@@ -1,49 +1,25 @@
-from typing import Annotated, ClassVar
+from dataclasses import dataclass
+from typing import TypedDict
 from uuid import UUID
 
-from pydantic import EmailStr, Field
 
-from app.shared.crm.application.dto.crm_base import (
-    CRMFilters,
-    CRMInput,
-    CRMPatch,
-    CRMResponse,
-    Name,
-)
-
-
-class ContactCreate(CRMInput):
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreateContact:
     customer_id: UUID
-    firstname: Name
-    lastname: Name | None = None
-    email: Annotated[EmailStr, Field(max_length=255)] | None = None
-    phone: Annotated[str, Field(min_length=1, max_length=50)] | None = None
-    position: Name | None = None
+    firstname: str
+    lastname: str | None = None
+    email: str | None = None
+    phone: str | None = None
+    position: str | None = None
     is_active: bool = True
 
 
-class ContactUpdate(CRMPatch):
-    nonnullable: ClassVar[set[str]] = {"firstname", "is_active"}
-    firstname: Name | None = None
-    lastname: Name | None = None
-    email: Annotated[EmailStr, Field(max_length=255)] | None = None
-    phone: Annotated[str, Field(min_length=1, max_length=50)] | None = None
-    position: Name | None = None
-    is_active: bool | None = None
+class ContactChanges(TypedDict, total=False):
+    """Solo los campos enviados: omitir conserva el valor y ``None`` lo borra."""
 
-
-class ContactResponse(CRMResponse):
-    customer_id: UUID
-    firstname: Name
-    lastname: Name | None
-    email: Annotated[EmailStr, Field(max_length=255)] | None
-    phone: Annotated[str, Field(min_length=1, max_length=50)] | None
-    position: Name | None
+    firstname: str
+    lastname: str | None
+    email: str | None
+    phone: str | None
+    position: str | None
     is_active: bool
-    customer_name: str
-
-
-class ContactFilters(CRMFilters):
-    customer_id: UUID | None = None
-    is_active: bool | None = None
-    search: Annotated[str, Field(min_length=1, max_length=255)] | None = None
