@@ -16,6 +16,7 @@ def to_domain(model: CustomerModel) -> Customer:
         created_by_id=model.created_by_id,
         created_at=model.created_at,
         updated_at=model.updated_at,
+        assigned_to_name=model.assigned_to_name,
     )
 
 

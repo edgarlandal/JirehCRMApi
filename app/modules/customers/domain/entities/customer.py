@@ -17,3 +17,5 @@ class Customer:
     created_by_id: UUID
     created_at: datetime | None
     updated_at: datetime | None
+    # Solo de lectura: lo calcula la persistencia a partir de assigned_to_id.
+    assigned_to_name: str | None = None

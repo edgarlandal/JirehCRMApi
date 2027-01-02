@@ -13,7 +13,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 from app.modules.customers.domain.enums import CustomerStatus, CustomerType
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.shared.crm.infrastructure.persistence.models.crm_base import CRMRecord
+from app.shared.crm.infrastructure.persistence.models.related_names import (
+    person_name,
+    related_name,
+)
 
 
 class Customer(CRMRecord, Base):
@@ -43,6 +48,10 @@ class Customer(CRMRecord, Base):
         ForeignKey("users.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
+    )
+
+    assigned_to_name: Mapped[str | None] = related_name(
+        person_name(User), User, assigned_to_id
     )
 
     assigned_to = relationship(

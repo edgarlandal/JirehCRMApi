@@ -353,10 +353,23 @@ async def test_responses_include_related_names_without_query_per_row(
         assert response.json()["contact_name"] is None
         assert response.json()["service_name"] is None
         assert response.json()["assigned_to_name"] is None
+        for resource, payload in (
+            ("customers", {"name": f"Extra {index}", "customer_type": "PERSON"}),
+            (
+                "ticket-comments",
+                {"ticket_id": api_crm["tickets"]["id"], "body": f"Extra {index}"},
+            ),
+        ):
+            response = await client.post(
+                f"/api/v1/{resource}", headers=auth(user_token), json=payload
+            )
+            assert response.status_code == 201
 
     related = {"customer_name": "ACME", "created_by_name": "Test User"}
     with_contact = {**related, "contact_name": "Ana"}
     expected = {
+        "customers": {"assigned_to_name": "Test User"},
+        "ticket-comments": {"author_name": "Test User"},
         "contacts": {"customer_name": "ACME"},
         "interactions": with_contact,
         "appointments": {**with_contact, "assigned_to_name": "Test User"},
@@ -397,6 +410,71 @@ async def test_responses_include_related_names_without_query_per_row(
     assert response.json()["contact_name"] == "Ana López"
     assert response.json()["assigned_to_name"] == "Test User"
     assert response.json()["service_name"] is None
+
+
+async def test_author_and_assignee_names_follow_the_saved_record(
+    client, api_crm, admin_token, user_token, test_user, admin_user, db_session
+):
+    customer, comment = api_crm["customers"], api_crm["ticket-comments"]
+    path = f"/api/v1/customers/{customer['id']}"
+    headers = auth(admin_token)
+    assert customer["assigned_to_name"] == "Test User"
+    assert comment["author_name"] == "Test User"
+
+    for assignee_id, name in (
+        (str(admin_user.id), "Admin User"),
+        (None, None),
+        (str(test_user.id), "Test User"),
+    ):
+        response = await client.patch(
+            path, headers=headers, json={"assigned_to_id": assignee_id}
+        )
+        assert response.status_code == 200
+        for body in (response.json(), (await client.get(path, headers=headers)).json()):
+            assert body["assigned_to_id"] == assignee_id
+            assert body["assigned_to_name"] == name
+
+    test_user.is_active = False
+    await db_session.commit()
+    for resource, field in (
+        ("customers", "assigned_to_name"),
+        ("ticket-comments", "author_name"),
+    ):
+        root = f"/api/v1/{resource}"
+        detail = await client.get(f"{root}/{api_crm[resource]['id']}", headers=headers)
+        listing = await client.get(root, headers=headers)
+        assert detail.json()[field] == "Test User"
+        assert listing.json()["items"][0][field] == "Test User"
+
+    for status, action in (("INACTIVE", "archive"), ("ACTIVE", None)):
+        response = (
+            await client.post(f"{path}/{action}", headers=headers)
+            if action
+            else await client.patch(path, headers=headers, json={"status": status})
+        )
+        assert response.json()["status"] == status
+        assert response.json()["assigned_to_name"] == "Test User"
+
+
+@pytest.mark.parametrize(
+    "resource,field",
+    [("customers", "assigned_to_name"), ("ticket-comments", "author_name")],
+)
+async def test_related_names_are_rejected_as_input(
+    client, api_crm, user_token, resource, field
+):
+    root, headers = f"/api/v1/{resource}", auth(user_token)
+    valid = (
+        {"name": "Otra", "customer_type": "COMPANY"}
+        if resource == "customers"
+        else {"ticket_id": api_crm["tickets"]["id"], "body": "Otro"}
+    )
+    for method, path, payload in (
+        ("POST", root, {**valid, field: "Falso"}),
+        ("PATCH", f"{root}/{api_crm[resource]['id']}", {field: "Falso"}),
+    ):
+        response = await client.request(method, path, json=payload, headers=headers)
+        assert response.status_code == 422
 
 
 async def test_catalog_partial_update_and_filters(client, admin_token, user_token):
@@ -482,6 +560,7 @@ async def test_customer_partial_update_and_filters(
             **record,
             **patch,
             "assigned_to_id": str(test_user.id),
+            "assigned_to_name": "Test User",
             "updated_at": response.json()["updated_at"],
         }
         updated.append(response.json())

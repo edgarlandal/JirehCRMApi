@@ -457,7 +457,7 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 - **Tokens:** el de acceso dura 60 minutos y el de renovación 7 días, por defecto. Cada renovación entrega uno nuevo que reemplaza al anterior. Haz una sola renovación a la vez: reutilizar uno viejo cierra la sesión.
 - **Orígenes permitidos por defecto:** `http://localhost:3000` y `http://localhost:5173`.
 - **Listados:** `limit` (máximo 100) y `offset`; responden `items`, `total`, `limit` y `offset`.
-- **Nombres relacionados:** contactos, interacciones, citas y tickets incluyen campos `*_name` junto a cada identificador. Son solo de lectura: enviarlos en un alta o edición devuelve 422.
+- **Nombres relacionados:** contactos, interacciones, citas y tickets incluyen campos `*_name` junto a cada identificador; los clientes, `assigned_to_name`, y los comentarios, `author_name`. Son solo de lectura: enviarlos en un alta o edición devuelve 422.
 - **Fechas:** siempre con zona horaria, por ejemplo `2027-01-15T10:00:00Z`.
 - **Edición parcial:** enviar solo lo que cambia. `null` borra un campo opcional y se rechaza en uno obligatorio.
 - **Ticket:** mostrar solo los estados siguientes permitidos, según [CRM.md](CRM.md#estados-de-tickets).

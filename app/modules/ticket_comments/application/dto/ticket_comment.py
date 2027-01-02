@@ -25,6 +25,7 @@ class TicketCommentUpdate(CRMPatch):
 class TicketCommentResponse(CRMResponse):
     ticket_id: UUID
     author_user_id: UUID
+    author_name: str
     body: Content
     is_internal: bool
 

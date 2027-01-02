@@ -12,7 +12,12 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.shared.crm.infrastructure.persistence.models.crm_base import CRMRecord
+from app.shared.crm.infrastructure.persistence.models.related_names import (
+    person_name,
+    related_name,
+)
 
 
 class TicketComment(CRMRecord, Base):
@@ -34,6 +39,8 @@ class TicketComment(CRMRecord, Base):
     is_internal: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=true()
     )
+
+    author_name: Mapped[str] = related_name(person_name(User), User, author_user_id)
 
     ticket = relationship(
         "Ticket", back_populates="comments", lazy="raise", passive_deletes="all"

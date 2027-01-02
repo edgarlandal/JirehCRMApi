@@ -40,6 +40,7 @@ class CustomerResponse(CRMResponse):
     tax_id: Annotated[str, Field(min_length=1, max_length=64)] | None
     notes: Content | None
     assigned_to_id: UUID | None
+    assigned_to_name: str | None
     created_by_id: UUID
 
 
