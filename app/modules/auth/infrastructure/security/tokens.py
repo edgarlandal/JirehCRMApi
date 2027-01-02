@@ -4,9 +4,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 import jwt
-from fastapi import HTTPException, status
 
 from app.core.config import settings
+from app.modules.auth.domain.exceptions import InvalidToken
 
 
 def hash_token(token: str) -> str:
@@ -58,22 +58,10 @@ def decode_acces_token(
             options={"require": ["exp", "sub", "type"], "verify_exp": True},
         )
     except jwt.ExpiredSignatureError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="El token expiró.",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
+        raise InvalidToken("El token expiró.") from exc
     except jwt.PyJWTError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="El token es inválido.",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
+        raise InvalidToken("El token es inválido.") from exc
 
     if payload["type"] != expected_type:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Tipo de token inválido: se esperaba {expected_type}.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise InvalidToken(f"Tipo de token inválido: se esperaba {expected_type}.")
     return payload

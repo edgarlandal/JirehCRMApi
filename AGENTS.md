@@ -160,7 +160,7 @@ Hoy cada mutación de un repositorio hace su propio `commit`, así que dos escri
 
 ### Código que aún no cumple
 
-`auth` todavía importa en `application/` FastAPI y adaptadores concretos, y `shared/crm`, Pydantic. Es deuda conocida, no un patrón que copiar:
+`shared/crm` todavía importa Pydantic en `application/`. Es deuda conocida, no un patrón que copiar:
 
 - **Módulo o caso de uso nuevo:** cumple estas reglas por completo.
 - **Cambio pequeño en un módulo existente:** respeta su estructura actual y no añadas violaciones nuevas.

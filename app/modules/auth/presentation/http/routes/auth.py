@@ -4,8 +4,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.core.rate_limit import limiter
-from app.modules.auth.application.use_cases.authenticate import AuthService
-from app.modules.auth.presentation.http.dependencies import get_auth_service
+from app.modules.auth.application.use_cases.login import LoginUseCase
+from app.modules.auth.application.use_cases.logout import LogoutUseCase
+from app.modules.auth.application.use_cases.refresh_session import RefreshSessionUseCase
+from app.modules.auth.presentation.http.dependencies import (
+    get_login_use_case,
+    get_logout_use_case,
+    get_refresh_session_use_case,
+)
 from app.modules.auth.presentation.http.schemas.auth import (
     LogoutRequest,
     RefreshTokenRequest,
@@ -27,21 +33,18 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 async def login(
     request: Request,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
-    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    use_case: Annotated[LoginUseCase, Depends(get_login_use_case)],
 ):
-    tokens = await auth_service.authenticate_user(
-        form_data.username, form_data.password
-    )
-    return tokens
+    return await use_case.execute(form_data.username, form_data.password)
 
 
 @router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(
     request: Request,
     data: LogoutRequest,
-    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    use_case: Annotated[LogoutUseCase, Depends(get_logout_use_case)],
 ):
-    await auth_service.logout(refresh_token=data.refresh_token)
+    await use_case.execute(data.refresh_token)
     return {"detail": "Successfully logged out"}
 
 
@@ -50,10 +53,9 @@ async def logout(
 async def refresh_token(
     request: Request,
     body: RefreshTokenRequest,
-    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    use_case: Annotated[RefreshSessionUseCase, Depends(get_refresh_session_use_case)],
 ):
-    tokens = await auth_service.refresh_access_token(body.refresh_token)
-    return tokens
+    return await use_case.execute(body.refresh_token)
 
 
 @router.post(

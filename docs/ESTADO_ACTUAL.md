@@ -1,19 +1,19 @@
 # Estado actual del proyecto
 
-Actualizado el 1 de enero de 2027, tras la etapa 11 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
+Actualizado el 1 de enero de 2027, tras el paso 12.4 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
 
 ## Resumen
 
 - La API está completa para su alcance actual: autenticación, usuarios, administración y siete recursos CRM (28 rutas, 47 operaciones). `docs/openapi.json` coincide con el código.
-- `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets` y `ticket_comments` cumplen la arquitectura y sirven de plantilla. Solo falta migrar `auth`.
-- **La suite está en verde: 360 pruebas pasan.**
+- `auth`, `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets` y `ticket_comments` cumplen la arquitectura y sirven de plantilla.
+- **La suite está en verde: 367 pruebas pasan.**
 - **No está lista para producción.** Falta la etapa de despliegue; Nginx tiene un dominio de ejemplo.
 
 ## Estado por módulo
 
 | Módulo | Funcionalidad | Arquitectura |
 | --- | --- | --- |
-| `auth` | Login, logout, refresh con rotación, registro | Módulo propio; el caso de uso lanza `HTTPException` y usa el repositorio concreto |
+| `auth` | Login, logout, refresh con rotación, registro | Estándar completo: entidad, contrato, puerto de tokens y un caso de uso por operación |
 | `users` | Perfil propio, empleados asignables y administración | Plantilla: entidad, puertos, casos de uso y mapper, sin imports indebidos |
 | `catalog` | Alta, listado con filtros, consulta, edición y desactivación | Estándar completo: entidad, contrato, mapper y un caso de uso por operación |
 | `customers` | Alta, listado con filtros, consulta, edición, archivado y registro de reasignaciones | Estándar completo |
@@ -27,12 +27,12 @@ Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 
 | Comprobación | Resultado |
 | --- | --- |
-| `test/integration` | 225 pasan y 16 se omiten: requieren PostgreSQL |
+| `test/integration` | 232 pasan y 16 se omiten: requieren PostgreSQL |
 | `test/unit` y `test/test_logging.py` | 135 pasan |
-| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 241 pruebas de integración pasan tras la etapa 11 |
+| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 248 pruebas de integración pasan tras el paso 12.4 |
 | `scripts/security_probes.py` | 7 pasan, 7 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
-| Límites entre capas | 10 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
+| Límites entre capas | 5 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
 | OpenAPI generado frente a `docs/openapi.json` | Idénticos |
 
 La suite usa SQLite en memoria; `verify_crm_migration.py` repite las pruebas de integración en una base PostgreSQL desechable. No se comprobó qué revisión tiene la base de la aplicación ni se probó la imagen Docker.
@@ -62,8 +62,9 @@ Ninguno reproducido pendiente.
 ## Deuda de la migración
 
 - **Fachada usada por pruebas y scripts:** `app/core/security.py`; se retira en el paso 12.6.
-- **`auth`:** falta separar tokens, sesiones y errores HTTP de la aplicación (etapa 12).
+- **`auth`:** el login aún guarda en dos transacciones (paso 12.5).
+- **`shared/crm`:** los schemas y filtros comunes siguen en `application/` (paso 12.8).
 
 ## Siguientes pasos sugeridos
 
-El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 11 está implementada; sigue su prueba de cierre. A petición del front, los siete PATCH aceptan `expected_updated_at`, solo el autor o un `ADMIN` edita un comentario y las citas se ordenan por inicio. Continúa la etapa 12: autenticación.
+El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 12 está en curso: `auth` ya sigue el estándar y faltan los pasos 12.5 a 12.8. A petición del front, los siete PATCH aceptan `expected_updated_at`, solo el autor o un `ADMIN` edita un comentario y las citas se ordenan por inicio.

@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 import jwt
 import pytest
-from fastapi import HTTPException
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "test"))
 import conftest  # noqa: F401 - isolates the environment before app imports.
@@ -21,6 +20,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
+from app.modules.auth.domain.exceptions import InvalidToken
 from app.modules.users.presentation.http.schemas.user import UserProfileUpdate
 
 
@@ -37,9 +37,8 @@ def test_wrong_signature_rejected():
         "different-audit-secret-at-least-32-characters",
         algorithm="HS256",
     )
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(InvalidToken):
         decode_acces_token(token, "access")
-    assert error.value.status_code == 401
 
 
 def test_observed_signed_token_without_exp_accepted():

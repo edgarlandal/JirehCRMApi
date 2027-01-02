@@ -32,7 +32,7 @@ Ejemplo: `POST /api/v1/tickets` recibe los datos, identifica al usuario, verific
 sequenceDiagram
     participant App as Aplicación
     participant Auth as /api/v1/auth/login
-    participant S as AuthService
+    participant S as LoginUseCase
     participant DB as PostgreSQL (vía repositorios)
     participant CRM as Ruta del CRM
     App->>Auth: Formulario: username (email) + password

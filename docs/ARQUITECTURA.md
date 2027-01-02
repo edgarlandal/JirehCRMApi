@@ -180,7 +180,7 @@ Esta sección describe el código que existe para orientar mejoras; no implica q
 
 - `app/main.py` registra explícitamente los routers. Cada módulo compone sus repositorios y servicios en `presentation/http/dependencies.py`.
 - Los módulos CRM tienen rutas, esquemas, servicios/casos de uso y repositorios. En varios recursos, las carpetas `domain/` contienen principalmente paquetes vacíos o enums; las reglas de negocio están sobre todo en servicios de aplicación y modelos SQLAlchemy.
-- Los servicios CRM lanzan las excepciones de `shared/crm/domain/exceptions.py`; `shared/crm/presentation/http/error_handlers.py` las convierte en 403, 404, 409 o 422. Solo `auth` levanta todavía `HTTPException` en aplicación.
+- Los servicios CRM lanzan las excepciones de `shared/crm/domain/exceptions.py`; `shared/crm/presentation/http/error_handlers.py` las convierte en 403, 404, 409 o 422. `auth` sigue el mismo patrón con `auth/domain/exceptions.py` y su propio `error_handlers.py`.
 - La lógica compartida en `shared/crm` evita duplicar alcance, relaciones, paginación y CRUD. `CRMRelations` valida enlaces entre recursos; por ejemplo, comentarios depende de `GetTicketUseCase` para validar acceso al ticket.
 - Los repositorios gestionan `commit`, `refresh` y `rollback` en cada mutación. Esto mantiene cada escritura como transacción local y no ofrece atomicidad entre varias escrituras independientes.
 - PostgreSQL es el almacenamiento de negocio y tokens de refresh. Redis se usa para rate limiting, no como caché CRM ni como fuente de datos. No se observa cola de tareas o bus de eventos.
