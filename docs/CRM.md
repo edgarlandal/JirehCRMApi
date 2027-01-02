@@ -17,7 +17,7 @@ Se implementan modelos, esquemas, repositorios, servicios, migraciones y rutas H
 
 Cada modulo mantiene DTO/casos de uso en `application/`, modelos/repositorios en `infrastructure/persistence/` y endpoints/esquemas en `presentation/http/`. `presentation/http/dependencies.py` de cada modulo ensambla las dependencias y `app/main.py` monta sus routers.
 
-Todos los recursos siguen la estructura estándar (entidad, un caso de uso por operación y repositorio que devuelve entidades), salvo los comentarios, que conservan `TicketCommentService`.
+Todos los recursos siguen la estructura estándar (entidad, un caso de uso por operación y repositorio que devuelve entidades).
 
 ## Endpoints
 
@@ -104,7 +104,7 @@ Aunque no se envíe `expected_updated_at`, si otra petición cambia el estado mi
 
 ## Consultas y uso de servicios
 
-Cada caso de uso recibe por el constructor los contratos que necesita, y `execute` recibe el usuario autenticado. Los comentarios conservan `TicketCommentService` hasta su migración:
+Cada caso de uso recibe por el constructor los contratos que necesita, y `execute` recibe el usuario autenticado. Por ejemplo:
 
 ```python
 from app.modules.tickets.application.dto.ticket import TicketChanges

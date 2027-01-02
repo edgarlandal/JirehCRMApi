@@ -6,12 +6,15 @@ from uuid import UUID
 
 from app.modules.customers.domain.enums import CustomerStatus
 from app.modules.users.domain.entities.user import User
-from app.shared.crm.application.ports.crm_store import RecordReader, ScopedRecordReader
 from app.shared.crm.application.ports.linked_records import (
     ActivableLink,
     ContactLink,
     CustomerLink,
     LinkedRecord,
+)
+from app.shared.crm.application.ports.record_readers import (
+    RecordReader,
+    ScopedRecordReader,
 )
 from app.shared.crm.application.use_cases.crm_access import customer_owner_scope
 from app.shared.crm.domain.exceptions import (

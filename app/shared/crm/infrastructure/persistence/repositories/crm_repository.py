@@ -9,7 +9,6 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.customers.infrastructure.persistence.models.customer import Customer
-from app.shared.crm.application.queries import CRMFilters
 from app.shared.crm.domain.exceptions import CRMRecordModified
 from app.shared.crm.domain.policies.unmodified import ensure_unmodified
 from app.shared.crm.infrastructure.persistence.integrity_errors import (
@@ -105,7 +104,7 @@ class CRMRepository[Record](BaseRepository[Record]):
         return record
 
     async def get_all(
-        self, filters: CRMFilters | ListCriteria, *, owner_id: UUID | None = None
+        self, filters: ListCriteria, *, owner_id: UUID | None = None
     ) -> tuple[list[Record], int]:
         query = self._apply_filters(self.query(owner_id), filters)
         query = query.order_by(*self._ordering(filters))
@@ -114,20 +113,12 @@ class CRMRepository[Record](BaseRepository[Record]):
         offset = max(filters.offset, 0)
         return await self.get_pagination(query, limit, offset)
 
-    def _ordering(
-        self, filters: CRMFilters | ListCriteria
-    ) -> tuple[ColumnElement, ...]:
+    def _ordering(self, filters: ListCriteria) -> tuple[ColumnElement, ...]:
         """Más recientes primero; un recurso puede ofrecer otros órdenes."""
         return self.model.created_at.desc(), self.model.id.desc()
 
-    def _apply_filters(
-        self, query: Select, filters: CRMFilters | ListCriteria
-    ) -> Select:
-        # Los módulos migrados envían criterios de dominio; el resto, su schema.
-        values = (
-            filters.model_dump() if isinstance(filters, CRMFilters) else asdict(filters)
-        )
-        for name, value in values.items():
+    def _apply_filters(self, query: Select, filters: ListCriteria) -> Select:
+        for name, value in asdict(filters).items():
             if value is None or name in NON_FILTERS:
                 continue
             if name == "search":

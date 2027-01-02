@@ -12,12 +12,9 @@ Compara el código (31 de diciembre de 2026, commit `40af406`) con [AGENTS.md](.
 
 | Módulo | Le falta | Imports indebidos en `application/` |
 | --- | --- | --- |
-| `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets` | Nada: son la plantilla para los demás | Ninguno |
+| `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets`, `ticket_comments` | Nada: son la plantilla para los demás | Ninguno |
 | `auth` | Entidad, contrato, excepciones, DTO, mapper | FastAPI, configuración, repositorio y tokens concretos |
-| `ticket_comments` | Entidad, contrato, excepciones, mapper, schemas propios | Modelos ORM propios y Pydantic |
 | `shared/crm` | No es un módulo, pero todos los CRM dependen de él | Pydantic y paginación |
-
-En `ticket_comments`, además, los schemas HTTP solo reexportan los DTO y una clase `...Service` agrupa varias operaciones.
 
 ### Por tema
 
@@ -353,19 +350,19 @@ Los módulos siguen el orden de sus dependencias, del más simple al más comple
 - **Rama:** `etapa-11-comentarios`
 - **Antes de empezar:** etapa 10 terminada, porque depende de tickets.
 
-- [ ] **Paso 11.1.** Crear en `domain/` la entidad `TicketComment`, sus excepciones y el contrato del repositorio. Aún sin conectar.
+- [x] **Paso 11.1.** Crear en `domain/` la entidad `TicketComment`, sus excepciones y el contrato del repositorio. Aún sin conectar.
   - Commit: `refactor(ticket_comments): agregar entidad, excepciones y contrato`
   - Terminado cuando: la suite sigue en verde y `domain/` solo importa la biblioteca estándar y su dominio.
-- [ ] **Paso 11.2.** Crear el mapper y adaptar el repositorio. La consulta que une ticket y cliente pasa a `queries/`.
+- [x] **Paso 11.2.** Crear el mapper y adaptar el repositorio. La consulta que une ticket y cliente pasa a `queries/`.
   - Commit: `refactor(ticket_comments): separar persistencia con mapper y repositorio`
   - Terminado cuando: el repositorio devuelve entidades y conserva el alcance y los filtros.
-- [ ] **Paso 11.3.** Crear un caso de uso por operación: crear, listar, consultar y editar. Conectarlos en `dependencies.py` y en las rutas.
+- [x] **Paso 11.3.** Crear un caso de uso por operación: crear, listar, consultar y editar. Conectarlos en `dependencies.py` y en las rutas.
   - Commit: `refactor(ticket_comments): dividir el servicio en casos de uso`
   - Terminado cuando: las rutas usan los casos nuevos, `application/` no importa FastAPI ni ORM y OpenAPI es idéntico.
-- [ ] **Paso 11.4.** Definir los schemas HTTP en `presentation/` y dejar los DTO en `application/`.
+- [x] **Paso 11.4.** Definir los schemas HTTP en `presentation/` y dejar los DTO en `application/`.
   - Commit: `refactor(ticket_comments): separar schemas HTTP de los DTO`
   - Terminado cuando: cada capa usa sus propios tipos y OpenAPI es idéntico.
-- [ ] **Paso 11.5.** Eliminar el servicio anterior y lo que quede sin uso.
+- [x] **Paso 11.5.** Eliminar el servicio anterior y lo que quede sin uso.
   - Commit: `refactor(ticket_comments): retirar el servicio anterior`
   - Terminado cuando: el módulo sale de la lista de excepciones de la prueba de arquitectura.
 
