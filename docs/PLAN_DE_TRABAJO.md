@@ -464,6 +464,7 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 - **Edición parcial:** enviar solo lo que cambia. `null` borra un campo opcional y se rechaza en uno obligatorio.
 - **Ediciones simultáneas:** reenviar en `expected_updated_at` el texto exacto de `updated_at`, sin convertirlo con `Date`. Un 409 `Record was modified` indica que hay que recargar el registro. Detalle en [CRM.md](CRM.md#ediciones-simultáneas).
 - **Ticket:** mostrar solo los estados siguientes permitidos, según [CRM.md](CRM.md#estados-de-tickets).
+- **Comentarios:** mostrar «Editar» solo al autor (`author_user_id`) o a un `ADMIN`; en otro caso la API responde 403.
 - **404:** también significa «sin acceso».
 
 Los errores tienen cuatro formas; conviene un único intérprete:
@@ -502,7 +503,7 @@ Repetir al terminar cada módulo:
 | `interactions` | Rechaza un contacto de otro cliente |
 | `appointments` | Rechaza un final anterior al inicio |
 | `tickets` | Recorrido abierto → resuelto → cerrado → reabierto; rechaza abierto → cerrado |
-| `ticket_comments` | Comentar en un ticket propio; 404 en uno ajeno |
+| `ticket_comments` | Comentar en un ticket propio; 404 en uno ajeno; 403 al editar un comentario de otra persona |
 
 ## Riesgos
 

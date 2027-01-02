@@ -11,9 +11,10 @@ from app.modules.ticket_comments.infrastructure.persistence.models.ticket_commen
 )
 from app.modules.tickets.application.use_cases.get_ticket import GetTicketUseCase
 from app.modules.users.domain.entities.user import User
+from app.modules.users.domain.enums import UserRole
 from app.shared.crm.application.ports.crm_store import CRMStore
 from app.shared.crm.application.use_cases.crm_base import CRMService
-from app.shared.crm.domain.exceptions import CRMRecordNotFound
+from app.shared.crm.domain.exceptions import CRMAccessDenied, CRMRecordNotFound
 
 
 class TicketCommentService(CRMService[TicketComment]):
@@ -39,6 +40,9 @@ class TicketCommentService(CRMService[TicketComment]):
     async def update(
         self, record_id: UUID, data: TicketCommentUpdate, actor: User
     ) -> TicketComment:
+        comment = await self.get_by_id(record_id, actor)
+        if actor.role != UserRole.ADMIN and comment.author_user_id != actor.id:
+            raise CRMAccessDenied("Only the author or an administrator can edit it")
         record = await self.repo.get_for_update(
             record_id, owner_id=self.scope(actor), expected=data.expected()
         )

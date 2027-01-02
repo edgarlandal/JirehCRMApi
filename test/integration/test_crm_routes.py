@@ -1071,6 +1071,47 @@ async def test_only_one_simultaneous_edit_of_the_same_version_succeeds(
     assert (await client.get(path, headers=headers)).json() == winner.json()
 
 
+async def test_only_the_author_or_an_admin_can_edit_a_comment(
+    client, api_crm, user_token, admin_token, admin_user
+):
+    user, admin = auth(user_token), auth(admin_token)
+    root = "/api/v1/ticket-comments"
+    own = f"{root}/{api_crm['ticket-comments']['id']}"
+    response = await client.post(
+        root,
+        headers=admin,
+        json={"ticket_id": api_crm["tickets"]["id"], "body": "Del administrador"},
+    )
+    assert response.status_code == 201
+    others = response.json()
+    path = f"{root}/{others['id']}"
+
+    # El usuario atiende el ticket y puede leer el comentario, pero no editarlo.
+    assert (await client.get(path, headers=user)).json() == others
+    stale = {"expected_updated_at": "2020-01-01T00:00:00Z"}
+    for payload in ({"body": "Cambiado"}, {"body": "Cambiado", **stale}, {}):
+        response = await client.patch(path, headers=user, json=payload)
+        assert response.status_code == 403, response.text
+    assert (await client.get(path, headers=user)).json() == others
+
+    for headers, body in ((user, "Del autor"), (admin, "Corregido")):
+        response = await client.patch(own, headers=headers, json={"body": body})
+        assert response.status_code == 200
+        assert response.json()["body"] == body
+        assert response.json()["author_name"] == "Test User"
+
+    # Sin acceso al ticket no se distingue de un comentario inexistente.
+    response = await client.patch(
+        f"/api/v1/customers/{api_crm['customers']['id']}",
+        headers=admin,
+        json={"assigned_to_id": str(admin_user.id)},
+    )
+    assert response.status_code == 200
+    for hidden in (own, path):
+        response = await client.patch(hidden, headers=user, json={"body": "Cambiado"})
+        assert response.status_code == 404
+
+
 async def test_customer_partial_update_and_filters(
     client, admin_token, user_token, test_user, admin_user
 ):

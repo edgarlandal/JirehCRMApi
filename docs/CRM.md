@@ -63,7 +63,7 @@ Los filtros de los esquemas `Filters` se reciben como query parameters, no como 
 
 El catálogo es consultable por todos los usuarios activos y administrable solo por `ADMIN`. Los listados pueden incluir registros desactivados para consultar historial y permiten filtrarlos explícitamente. `is_internal` describe el comentario; esta fase solo tiene empleados, sin acceso de clientes externos.
 
-Los servicios aplican el alcance de acceso en SQL antes de obtener un registro y antes de contar/paginar. UUID inexistentes o fuera de alcance devuelven 404. Los comentarios se consultan mediante un join a ticket y cliente; crear o listar por ticket valida primero el acceso al ticket.
+Los servicios aplican el alcance de acceso en SQL antes de obtener un registro y antes de contar/paginar. UUID inexistentes o fuera de alcance devuelven 404. Los comentarios se consultan mediante un join a ticket y cliente; crear o listar por ticket valida primero el acceso al ticket. Solo su autor o un `ADMIN` puede editar un comentario; otro usuario con acceso al ticket puede leerlo, pero recibe 403 al editarlo.
 
 Los responsables deben existir y estar activos al asignarse. `GET /api/v1/users/assignable` lista a cualquier usuario activo los candidatos, ordenados por nombre y solo con `id` y `name`. Las nuevas asociaciones requieren contactos y servicios activos; desactivar uno no invalida asociaciones históricas. Los autores/creadores provienen exclusivamente de `actor.id`.
 
