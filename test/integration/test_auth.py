@@ -6,7 +6,6 @@ from argon2 import PasswordHasher, extract_parameters
 from sqlalchemy import event, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker
-from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.database import get_async_db
 from app.modules.auth.infrastructure.persistence.models.refresh_token_model import (
@@ -16,13 +15,6 @@ from app.modules.auth.infrastructure.persistence.repositories.sqlalchemy_refresh
     SQLAlchemyRefreshTokenRepository,
 )
 from app.modules.auth.infrastructure.services.jwt_token_service import create_jwt_token
-
-
-@event.listens_for(RefreshToken, "load")
-@event.listens_for(RefreshToken, "refresh")
-def restore_timezone_lost_by_sqlite(token, *_):
-    if token.expires_at.tzinfo is None:
-        set_committed_value(token, "expires_at", token.expires_at.replace(tzinfo=UTC))
 
 
 async def test_register_user(client):

@@ -6,7 +6,7 @@ Actualizado el 2 de enero de 2027, tras la etapa 12 y el cambio de contraseña, 
 
 - La API está completa para su alcance actual: autenticación, usuarios, administración y siete recursos CRM (29 rutas, 48 operaciones). `docs/openapi.json` coincide con el código.
 - `auth`, `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets` y `ticket_comments` cumplen la arquitectura y sirven de plantilla.
-- **La suite está en verde: 383 pruebas pasan.**
+- **La suite está en verde: 384 pruebas pasan.**
 - **No está lista para producción.** Falta la etapa de despliegue; Nginx tiene un dominio de ejemplo.
 
 ## Estado por módulo
@@ -27,9 +27,9 @@ Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 
 | Comprobación | Resultado |
 | --- | --- |
-| `test/integration` | 248 pasan y 20 se omiten: requieren PostgreSQL |
+| `test/integration` | 249 pasan y 20 se omiten: requieren PostgreSQL |
 | `test/unit` y `test/test_logging.py` | 135 pasan |
-| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 268 pruebas de integración pasan tras el cambio de contraseña |
+| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 269 pruebas de integración pasan tras el cambio de contraseña |
 | `scripts/security_probes.py` | 7 pasan, 7 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
 | Límites entre capas | Sin imports indebidos; la lista de excepciones está vacía |

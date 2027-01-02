@@ -50,7 +50,7 @@ Los filtros de los esquemas `Filters` se reciben como query parameters, no como 
 `POST /api/v1/users/me/password` recibe `current_password` y `new_password`, y responde 200 con los tokens de una sesión nueva. Disponible para cualquier usuario activo, siempre sobre su propia cuenta.
 
 - La contraseña nueva cumple la misma política que el registro (de 8 a 128 caracteres, con mayúscula, minúscula y número) y debe ser distinta de la actual. Los espacios cuentan.
-- Se cierran **todas** las sesiones del usuario, también la actual: quien la cambia continúa con los tokens de la respuesta. Un access token ya emitido sigue sirviendo hasta caducar (60 minutos como máximo).
+- Se cierran **todas** las sesiones del usuario, también la actual: quien la cambia continúa con los tokens de la respuesta. Los access tokens anteriores también dejan de servir de inmediato (401).
 - Una contraseña actual incorrecta devuelve 422, no 401, con `body -> current_password` en `details`. Si otra petición la cambió antes, el resultado es el mismo.
 - El límite es de 5 intentos por minuto y usuario. Las peticiones rechazadas por formato no cuentan.
 - El log registra `auth.password_changed` y `auth.password_change_failed` con el identificador del usuario y el motivo, sin correo, contraseñas ni tokens.

@@ -49,7 +49,7 @@ class ChangePasswordUseCase:
             raise PasswordUnchanged("New password must be different")
         new_hash = await asyncio.to_thread(self.password_hasher.hash, new_password)
 
-        tokens, session = new_session(self.tokens, user.email)
+        tokens, session = new_session(self.tokens, user.email, new_hash)
         async with self.transaction.begin():
             # Primero el usuario y después sus sesiones, como login y renovación.
             if not await self.users.replace_password(user.id, verified_hash, new_hash):

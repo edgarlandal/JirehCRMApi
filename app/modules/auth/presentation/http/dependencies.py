@@ -13,6 +13,7 @@ from app.modules.auth.application.use_cases.change_password import (
 from app.modules.auth.application.use_cases.login import LoginUseCase
 from app.modules.auth.application.use_cases.logout import LogoutUseCase
 from app.modules.auth.application.use_cases.refresh_session import RefreshSessionUseCase
+from app.modules.auth.domain.exceptions import InvalidToken
 from app.modules.auth.domain.repositories.refresh_token_repository import (
     RefreshTokenRepository,
 )
@@ -100,6 +101,8 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not fouund",
         )
+    if not tokens.matches_password(token, user.hashed_password):
+        raise InvalidToken("El token es inválido.")
     return user
 
 

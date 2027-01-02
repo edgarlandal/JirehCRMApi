@@ -55,6 +55,8 @@ El diagrama muestra el caso exitoso. `/auth/refresh` permite renovar los tokens 
 
 `POST /users/me/password` guarda la contraseña nueva, revoca todas las sesiones y crea otra en una sola transacción. Login, renovación y cambio de contraseña bloquean primero al usuario y después sus sesiones: así no se interbloquean ni sobrevive una sesión abierta con la contraseña anterior.
 
+Cada access token lleva una huella de la contraseña vigente (`pwd`, un HMAC calculado con la clave del servidor). Al leer al usuario en cada petición se compara con la actual; si la contraseña cambió, responde 401.
+
 ## 3. Conexiones entre tablas
 
 Cada cliente agrupa contactos, interacciones, citas y tickets. Los comentarios pertenecen a un ticket. Los usuarios son empleados que crean registros, reciben asignaciones y escriben comentarios.

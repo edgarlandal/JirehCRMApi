@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -13,6 +14,15 @@ from app.modules.auth.domain.exceptions import InvalidToken
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def password_fingerprint(hashed_password: str) -> str:
+    """Identifica la contraseña vigente sin exponer su hash en el token."""
+    return hmac.new(
+        settings.JWT_SECRET_KEY.encode(),
+        f"password-fingerprint:{hashed_password}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
 
 
 def create_jwt_token(data: dict, expire_data: timedelta, token_type: TokenType) -> str:
@@ -66,11 +76,13 @@ def decode_acces_token(token: str, expected_type: TokenType) -> dict[str, Any]:
 
 
 class JWTTokenService(TokenService):
-    def issue(self, email: str, family_id: str) -> IssuedSession:
+    def issue(self, email: str, family_id: str, hashed_password: str) -> IssuedSession:
         refresh_token = create_refresh_token({"sub": email, "family_id": family_id})
         return IssuedSession(
             tokens=SessionTokens(
-                access_token=create_access_token({"sub": email}),
+                access_token=create_access_token(
+                    {"sub": email, "pwd": password_fingerprint(hashed_password)}
+                ),
                 refresh_token=refresh_token,
             ),
             refresh_token_hash=hash_token(refresh_token),
@@ -80,6 +92,14 @@ class JWTTokenService(TokenService):
 
     def read_subject(self, token: str, expected_type: TokenType) -> str:
         return decode_acces_token(token, expected_type)["sub"]
+
+    def matches_password(self, token: str, hashed_password: str) -> bool:
+        fingerprint = decode_acces_token(token, "access").get("pwd")
+        # shortcut: acepta tokens anteriores a la huella; exigirla cuando hayan
+        # pasado ACCESS_TOKEN_EXPIRE_MINUTES desde el despliegue.
+        if fingerprint is None:
+            return True
+        return hmac.compare_digest(fingerprint, password_fingerprint(hashed_password))
 
     def hash(self, token: str) -> str:
         return hash_token(token)

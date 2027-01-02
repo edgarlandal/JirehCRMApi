@@ -86,6 +86,30 @@ async def test_new_password_replaces_the_old_one_and_every_session(
     assert (await login(NEW)).status_code == 200
 
 
+async def test_access_tokens_issued_before_the_change_stop_working(
+    client, change, login, renew, user_token
+):
+    async def profile(access_token):
+        response = await client.get(
+            "/api/v1/users/me", headers={"Authorization": f"Bearer {access_token}"}
+        )
+        return response.status_code
+
+    signed_in = (await login(CURRENT)).json()
+    renewed = (await renew(signed_in["refresh_token"])).json()
+    old_tokens = [signed_in["access_token"], renewed["access_token"]]
+    assert [await profile(token) for token in old_tokens] == [200, 200]
+
+    session = (await change(token=renewed["access_token"])).json()
+    assert [await profile(token) for token in old_tokens] == [401, 401]
+    assert await profile(session["access_token"]) == 200
+    session = (await renew(session["refresh_token"])).json()
+    assert await profile(session["access_token"]) == 200
+
+    # Emitido antes de que existiera la huella: se acepta hasta que caduque.
+    assert await profile(user_token) == 200
+
+
 async def test_wrong_current_password_changes_nothing(
     change, login, renew, refresh_token_string
 ):

@@ -45,7 +45,7 @@ class LoginUseCase:
             )
             raise InactiveAccount("Inactive user account")
 
-        tokens, session = new_session(self.tokens, user.email)
+        tokens, session = new_session(self.tokens, user.email, user.hashed_password)
         async with self.transaction.begin():
             # La contraseña pudo cambiar después de verificarla.
             if not await self.users.record_login(
