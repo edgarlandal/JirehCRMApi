@@ -1,5 +1,1 @@
-# Imports que aún incumplen AGENTS.md. Esta lista solo puede reducirse:
-# al corregir uno, elimina su línea.
-app/shared/crm/application/dto/crm_base.py -> pydantic
-app/shared/crm/application/queries.py -> app.schemas.pagination
-app/shared/crm/application/queries.py -> pydantic
+# Imports que incumplen AGENTS.md. Está vacía y debe seguir así.

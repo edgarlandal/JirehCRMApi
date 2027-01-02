@@ -1,28 +1,46 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Any, ClassVar
 from uuid import UUID
 
 from pydantic import (
+    AfterValidator,
+    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
     model_validator,
 )
 
-from app.shared.crm.application.queries import CRMFilters, UTCDateTime
-
-__all__ = [
-    "CRMFilters",
-    "CRMInput",
-    "CRMPatch",
-    "CRMResponse",
-    "Content",
-    "Name",
-    "UTCDateTime",
-]
+from app.schemas.pagination import PaginationParams
 
 Name = Annotated[str, Field(min_length=1, max_length=255)]
 Content = Annotated[str, Field(min_length=1, max_length=20000)]
+
+
+def as_utc(value: datetime) -> datetime:
+    return value.astimezone(UTC)
+
+
+UTCDateTime = Annotated[AwareDatetime, AfterValidator(as_utc)]
+
+
+class CRMFilters(PaginationParams, BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    created_from: UTCDateTime | None = None
+    created_until: UTCDateTime | None = None
+
+    @model_validator(mode="after")
+    def validate_date_ranges(self):
+        for start, end in (
+            ("created_from", "created_until"),
+            ("occurred_from", "occurred_until"),
+            ("starts_from", "starts_until"),
+        ):
+            low, high = getattr(self, start, None), getattr(self, end, None)
+            if low is not None and high is not None and low > high:
+                raise ValueError(f"{start} must not be after {end}")
+        return self
 
 
 class CRMInput(BaseModel):

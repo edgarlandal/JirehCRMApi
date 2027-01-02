@@ -13,7 +13,7 @@ Compara el código (31 de diciembre de 2026, commit `40af406`) con [AGENTS.md](.
 | Módulo | Le falta | Imports indebidos en `application/` |
 | --- | --- | --- |
 | `auth`, `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets`, `ticket_comments` | Nada: son la plantilla para los demás | Ninguno |
-| `shared/crm` | No es un módulo, pero todos los CRM dependen de él | Pydantic y paginación |
+| `shared/crm` | No es un módulo, pero todos los CRM dependen de él | Ninguno |
 
 ### Por tema
 
@@ -26,7 +26,7 @@ Compara el código (31 de diciembre de 2026, commit `40af406`) con [AGENTS.md](.
 | Sesiones | Cumple | Tokens únicos y rotación atómica |
 | Límite de peticiones | Cumple | General y por ruta; solo confía en el proxy configurado |
 | Validación de usuarios | Cumple | Longitudes limitadas; rechaza campos desconocidos |
-| Atomicidad | Parcial | El login guarda en varios commits separados |
+| Atomicidad | Cumple | El login guarda el acceso y la sesión en una sola transacción |
 | Concurrencia | Cumple | El estado de un ticket está siempre protegido; las demás ediciones, cuando el cliente envía `expected_updated_at` |
 | Registro de operaciones sensibles | Cumple | Administración, archivado de clientes y reasignación de clientes, citas y tickets |
 | Pruebas | Parcial | Suite en verde desde la etapa 1; integración verificada también en PostgreSQL |
@@ -394,7 +394,7 @@ Los módulos siguen el orden de sus dependencias, del más simple al más comple
 - [x] **Paso 12.7.** Igualar el trabajo del login cuando el correo no existe.
   - Commit: `fix(auth): no revelar por tiempo si un correo existe`
   - Terminado cuando: ambos casos verifican una contraseña.
-- [ ] **Paso 12.8.** Mover a la capa HTTP los schemas y filtros comunes de `shared/crm`.
+- [x] **Paso 12.8.** Mover a la capa HTTP los schemas y filtros comunes de `shared/crm`.
   - Commit: `refactor(crm): separar los schemas comunes de la aplicación`
   - Terminado cuando: la lista de excepciones de arquitectura queda vacía.
 

@@ -72,7 +72,7 @@ presentation ──► application ──► domain ◄── infrastructure
 
 FastAPI, SQLAlchemy, Pydantic y los schemas HTTP quedan fuera de `domain/` y `application/`. Loguru es la única librería externa permitida en `application/`.
 
-`test/unit/test_architecture.py` comprueba esta tabla. Las violaciones actuales figuran en `test/unit/architecture_exceptions.txt`: al corregir una se elimina su línea, y **no se añaden líneas nuevas**.
+`test/unit/test_architecture.py` comprueba esta tabla. La lista de excepciones, `test/unit/architecture_exceptions.txt`, está vacía: **no se añaden líneas nuevas**.
 
 ### Estructura estándar de un módulo
 
@@ -158,13 +158,10 @@ Por norma, cada mutación de un repositorio hace su propio `commit`, así que do
 - `app/shared/` contiene lo que usan de verdad dos o más módulos. `app/core/` contiene soporte técnico sin reglas de negocio y no importa módulos.
 - El acceso de un `USER` se limita a sus clientes **dentro de la consulta SQL**. Reutiliza el alcance de `app/shared/crm/`; un registro ajeno responde 404, igual que uno inexistente.
 
-### Código que aún no cumple
+### Alcance de las reglas
 
-`shared/crm` todavía importa Pydantic en `application/`. Es deuda conocida, no un patrón que copiar:
-
-- **Módulo o caso de uso nuevo:** cumple estas reglas por completo.
-- **Cambio pequeño en un módulo existente:** respeta su estructura actual y no añadas violaciones nuevas.
-- **Migrar un módulo:** es una tarea aparte, sin cambios de comportamiento mezclados.
+- Todos los módulos cumplen estas reglas; un módulo o caso de uso nuevo también las cumple por completo.
+- Reorganizar un módulo es una tarea aparte, sin cambios de comportamiento mezclados.
 
 ## Diseño del código
 

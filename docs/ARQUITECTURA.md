@@ -305,7 +305,7 @@ El primer resultado esperado es una carpeta `core` más predecible, no una reesc
 
 > La nota de [Propuesta de mejora](#propuesta-de-mejora) también aplica aquí.
 
-La organización actual está parcialmente modularizada: las rutas activas de negocio viven en `modules/*/presentation/http/routes/`, pero composición y dependencias comunes están centralizadas en `app/api/dependencies/`; health vive en `app/api/routes/healthy.py`; y existe `app/api/routes/users.py`, que no se monta desde `main.py`. Además, los archivos `presentation/http/schemas/` de CRM reexportan DTOs que actualmente se definen bajo `application/`. La paginación genérica vive en `app/schemas/pagination.py` y se importa desde rutas y desde aplicación.
+La organización actual está parcialmente modularizada: las rutas activas de negocio viven en `modules/*/presentation/http/routes/`, pero composición y dependencias comunes están centralizadas en `app/api/dependencies/`; health vive en `app/api/routes/healthy.py`; y existe `app/api/routes/users.py`, que no se monta desde `main.py`. Los schemas de cada recurso se definen en su `presentation/http/schemas/`, y las piezas comunes (`CRMInput`, `CRMPatch`, `CRMResponse`, `CRMFilters`), en `app/shared/crm/presentation/http/schemas/crm_base.py`. La paginación genérica vive en `app/schemas/pagination.py` y solo la usa la capa HTTP.
 
 ### Cómo lo dejaría
 
@@ -357,9 +357,9 @@ app/
 | Entidad/valor de dominio | `modules/<módulo>/domain/` | Solo invariantes y tipos del negocio que realmente existan; no duplicar Pydantic HTTP ni crear modelos por ceremonia. |
 | Modelo ORM | `modules/<módulo>/infrastructure/persistence/models/` | Persistencia SQLAlchemy; no se publica directamente en OpenAPI. |
 
-En concreto, dejaría `CustomerCreateRequest` y `CustomerResponse` en `customers/presentation/http/schemas`, aunque hoy sus definiciones estén en `application/dto/customer.py` y el archivo de schema solo las reexporte. Movería gradualmente `CRMInput`, `CRMPatch`, `CRMResponse` y los modelos Pydantic por recurso desde `shared/crm/application/dto` a los schemas HTTP de cada módulo. `shared/crm` puede conservar políticas, contratos de repositorio y lógica común de CRM, pero no debería ser dueño del contrato HTTP público.
+Hecho: cada recurso define sus schemas HTTP en su módulo, y la base común de `shared/crm` está en su capa `presentation/`. `application/` ya no conoce Pydantic.
 
-La paginación requiere una separación puntual: `limit`/`offset` son parámetros HTTP, mientras el resultado paginado del caso de uso puede ser un `PageResult(items, total, limit, offset)` interno. La capa HTTP lo convierte en `PaginatedResponse[ResourceResponse]`. Así `application/queries.py` deja de heredar de un modelo destinado a parsear query strings. Hay que conservar exactamente el JSON actual (`items`, `total`, `limit`, `offset`) durante la transición.
+Hecho: `limit` y `offset` son parámetros HTTP. Los casos de uso devuelven registros y total, y la ruta construye `PaginateResponse` (`items`, `total`, `limit`, `offset`).
 
 ### Decisiones concretas sobre `app/api/`
 

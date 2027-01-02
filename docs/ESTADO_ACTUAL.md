@@ -1,6 +1,6 @@
 # Estado actual del proyecto
 
-Actualizado el 1 de enero de 2027, tras el paso 12.6 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
+Actualizado el 1 de enero de 2027, tras el paso 12.8 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
 
 ## Resumen
 
@@ -19,7 +19,7 @@ Actualizado el 1 de enero de 2027, tras el paso 12.6 del [plan de trabajo](PLAN_
 | `customers` | Alta, listado con filtros, consulta, edición, archivado y registro de reasignaciones | Estándar completo |
 | `contacts` | Alta, listado con filtros, consulta, edición y desactivación | Estándar completo |
 | `interactions`, `appointments`, `tickets`, `ticket_comments` | Alta, listado con filtros, consulta y edición | Estándar completo |
-| `shared/crm` | Alcance por responsable, relaciones, paginación, CRUD común | Excepciones y contratos propios; los DTO y filtros usan Pydantic en aplicación |
+| `shared/crm` | Alcance por responsable, relaciones, paginación, CRUD común | Excepciones, contratos y schemas comunes, cada uno en su capa |
 
 Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 
@@ -29,10 +29,10 @@ Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 | --- | --- |
 | `test/integration` | 233 pasan y 16 se omiten: requieren PostgreSQL |
 | `test/unit` y `test/test_logging.py` | 135 pasan |
-| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 249 pruebas de integración pasan tras el paso 12.6 |
+| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 249 pruebas de integración pasan tras el paso 12.8 |
 | `scripts/security_probes.py` | 7 pasan, 7 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
-| Límites entre capas | 3 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
+| Límites entre capas | Sin imports indebidos; la lista de excepciones está vacía |
 | OpenAPI generado frente a `docs/openapi.json` | Idénticos |
 
 La suite usa SQLite en memoria; `verify_crm_migration.py` repite las pruebas de integración en una base PostgreSQL desechable. No se comprobó qué revisión tiene la base de la aplicación ni se probó la imagen Docker.
@@ -60,10 +60,6 @@ Ninguno reproducido pendiente.
 - `/health` responde `"service": "auth-service"`, nombre heredado.
 - `uvicorn`, `slowapi` y `redis` no tienen versión fija. `pip_audit` está en las dependencias de ejecución, y `argon2==0.1.10` figura junto a `argon2-cffi`, que es la que usa el código.
 
-## Deuda de la migración
-
-- **`shared/crm`:** los schemas y filtros comunes siguen en `application/` (paso 12.8).
-
 ## Siguientes pasos sugeridos
 
-El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 12 está en curso: `auth` ya sigue el estándar y falta el paso 12.8. A petición del front, los siete PATCH aceptan `expected_updated_at`, solo el autor o un `ADMIN` edita un comentario y las citas se ordenan por inicio.
+El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 12 está completa: todos los módulos cumplen la arquitectura. Solo queda la 13 (producción), aplazada. A petición del front, los siete PATCH aceptan `expected_updated_at`, solo el autor o un `ADMIN` edita un comentario y las citas se ordenan por inicio.
