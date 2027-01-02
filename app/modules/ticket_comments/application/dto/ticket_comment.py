@@ -1,34 +1,17 @@
-from typing import ClassVar
+from dataclasses import dataclass
+from typing import TypedDict
 from uuid import UUID
 
-from app.shared.crm.application.dto.crm_base import (
-    Content,
-    CRMFilters,
-    CRMInput,
-    CRMPatch,
-    CRMResponse,
-)
 
-
-class TicketCommentCreate(CRMInput):
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreateTicketComment:
     ticket_id: UUID
-    body: Content
+    body: str
     is_internal: bool = True
 
 
-class TicketCommentUpdate(CRMPatch):
-    nonnullable: ClassVar[set[str]] = {"body", "is_internal"}
-    body: Content | None = None
-    is_internal: bool | None = None
+class TicketCommentChanges(TypedDict, total=False):
+    """Solo los campos enviados: omitir conserva el valor."""
 
-
-class TicketCommentResponse(CRMResponse):
-    ticket_id: UUID
-    author_user_id: UUID
-    author_name: str
-    body: Content
+    body: str
     is_internal: bool
-
-
-class TicketCommentFilters(CRMFilters):
-    ticket_id: UUID | None = None

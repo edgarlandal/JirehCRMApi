@@ -134,14 +134,30 @@ from app.modules.interactions.presentation.http.schemas.interaction import (
     InteractionFilters,
     InteractionUpdate,
 )
-from app.modules.ticket_comments.application.use_cases.ticket_comment import (
-    TicketCommentService,
+from app.modules.ticket_comments.application.dto.ticket_comment import (
+    CreateTicketComment,
+    TicketCommentChanges,
+)
+from app.modules.ticket_comments.application.use_cases.create_ticket_comment import (
+    CreateTicketCommentUseCase,
+)
+from app.modules.ticket_comments.application.use_cases.get_ticket_comment import (
+    GetTicketCommentUseCase,
+)
+from app.modules.ticket_comments.application.use_cases.list_ticket_comments import (
+    ListTicketCommentsUseCase,
+)
+from app.modules.ticket_comments.application.use_cases.update_ticket_comment import (
+    UpdateTicketCommentUseCase,
+)
+from app.modules.ticket_comments.domain.repositories.ticket_comment_repository import (
+    TicketCommentCriteria,
 )
 from app.modules.ticket_comments.infrastructure.persistence.models.ticket_comment import (
     TicketComment,
 )
-from app.modules.ticket_comments.infrastructure.persistence.repositories.ticket_comment import (
-    TicketCommentRepository,
+from app.modules.ticket_comments.infrastructure.persistence.repositories.sqlalchemy_ticket_comment_repository import (
+    SQLAlchemyTicketCommentRepository,
 )
 from app.modules.ticket_comments.presentation.http.schemas.ticket_comment import (
     TicketCommentCreate,
@@ -183,7 +199,7 @@ from app.shared.crm.domain.exceptions import (
 
 
 class CustomerOperations:
-    """Ofrece los casos de uso con la forma de los servicios aún sin migrar."""
+    """Ofrece los casos de uso con una misma forma para todos los recursos."""
 
     def __init__(self, repo, relations):
         self.repo = repo
@@ -215,7 +231,7 @@ class CustomerOperations:
 
 
 class ContactOperations:
-    """Ofrece los casos de uso con la forma de los servicios aún sin migrar."""
+    """Ofrece los casos de uso con una misma forma para todos los recursos."""
 
     def __init__(self, repo, relations):
         self.repo = repo
@@ -242,7 +258,7 @@ class ContactOperations:
 
 
 class InteractionOperations:
-    """Ofrece los casos de uso con la forma de los servicios aún sin migrar."""
+    """Ofrece los casos de uso con una misma forma para todos los recursos."""
 
     def __init__(self, repo, relations):
         self.repo = repo
@@ -269,7 +285,7 @@ class InteractionOperations:
 
 
 class AppointmentOperations:
-    """Ofrece los casos de uso con la forma de los servicios aún sin migrar."""
+    """Ofrece los casos de uso con una misma forma para todos los recursos."""
 
     def __init__(self, repo, relations):
         self.repo = repo
@@ -296,7 +312,7 @@ class AppointmentOperations:
 
 
 class TicketOperations:
-    """Ofrece los casos de uso con la forma de los servicios aún sin migrar."""
+    """Ofrece los casos de uso con una misma forma para todos los recursos."""
 
     def __init__(self, repo, relations):
         self.repo = repo
@@ -322,6 +338,33 @@ class TicketOperations:
         return SimpleNamespace(items=items, total=total)
 
 
+class TicketCommentOperations:
+    """Ofrece los casos de uso con una misma forma para todos los recursos."""
+
+    def __init__(self, repo, get_ticket):
+        self.repo = repo
+        self.get_ticket = get_ticket
+
+    async def create(self, data, actor):
+        return await CreateTicketCommentUseCase(self.repo, self.get_ticket).execute(
+            CreateTicketComment(**data.model_dump()), actor
+        )
+
+    async def update(self, record_id, data, actor):
+        return await UpdateTicketCommentUseCase(self.repo).execute(
+            record_id, TicketCommentChanges(**data.changes()), actor
+        )
+
+    async def get_by_id(self, record_id, actor):
+        return await GetTicketCommentUseCase(self.repo).execute(record_id, actor)
+
+    async def get_all(self, filters, actor):
+        items, total = await ListTicketCommentsUseCase(
+            self.repo, self.get_ticket
+        ).execute(TicketCommentCriteria(**filters.model_dump()), actor)
+        return SimpleNamespace(items=items, total=total)
+
+
 @pytest_asyncio.fixture
 async def crm(db_session, test_user, admin_user):
     relations = CRMRelations(
@@ -343,8 +386,8 @@ async def crm(db_session, test_user, admin_user):
             SQLAlchemyAppointmentRepository(db_session), relations
         ),
         ticket=TicketOperations(tickets, relations),
-        comment=TicketCommentService(
-            TicketCommentRepository(db_session), GetTicketUseCase(tickets)
+        comment=TicketCommentOperations(
+            SQLAlchemyTicketCommentRepository(db_session), GetTicketUseCase(tickets)
         ),
     )
     customer = await services.customer.create(

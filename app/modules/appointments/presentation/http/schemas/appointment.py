@@ -4,7 +4,11 @@ from uuid import UUID
 
 from pydantic import Field, HttpUrl, PlainSerializer, model_validator
 
-from app.modules.appointments.domain.enums import AppointmentStatus
+from app.modules.appointments.domain.enums import (
+    AppointmentOrderField,
+    AppointmentStatus,
+    SortOrder,
+)
 from app.shared.crm.application.dto.crm_base import (
     Content,
     CRMFilters,
@@ -84,3 +88,11 @@ class AppointmentFilters(CRMFilters):
     status: AppointmentStatus | None = None
     starts_from: UTCDateTime | None = None
     starts_until: UTCDateTime | None = None
+    order_by: AppointmentOrderField | None = None
+    order: SortOrder | None = None
+
+    @model_validator(mode="after")
+    def require_order_field(self):
+        if self.order is not None and self.order_by is None:
+            raise ValueError("order requires order_by")
+        return self

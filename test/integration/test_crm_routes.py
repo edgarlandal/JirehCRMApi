@@ -797,6 +797,75 @@ async def test_appointment_is_moved_filtered_and_keeps_a_valid_interval(
         assert response.json()["items"] == expected
 
 
+async def test_appointments_are_ordered_by_start_with_stable_pages(
+    client, api_crm, user_token, test_user
+):
+    headers = auth(user_token)
+    root = "/api/v1/appointments"
+    # Creadas sin orden de fecha y con empates, que se resuelven por id.
+    for day in (3, 1, 2, 1, 1):
+        response = await client.post(
+            root,
+            headers=headers,
+            json={
+                "customer_id": api_crm["customers"]["id"],
+                "assigned_to_id": str(test_user.id),
+                "title": "Visita",
+                "starts_at": f"2030-01-0{day}T10:00:00Z",
+                "ends_at": f"2030-01-0{day}T11:00:00Z",
+            },
+        )
+        assert response.status_code == 201
+
+    async def read_pages(**params):
+        items = []
+        for offset in (0, 2, 4):
+            response = await client.get(
+                root,
+                headers=headers,
+                params={
+                    "starts_from": "2030-01-01T00:00:00Z",
+                    "limit": 2,
+                    "offset": offset,
+                    **params,
+                },
+            )
+            assert response.status_code == 200, response.text
+            assert response.json()["total"] == 5
+            items += response.json()["items"]
+        return items
+
+    def keys(items, field):
+        return [(item[field], item["id"]) for item in items]
+
+    ascending = keys(await read_pages(order_by="starts_at"), "starts_at")
+    assert len(ascending) == 5
+    assert ascending == sorted(ascending)
+    explicit = await read_pages(order_by="starts_at", order="asc")
+    assert keys(explicit, "starts_at") == ascending
+    descending = await read_pages(order_by="starts_at", order="desc")
+    assert keys(descending, "starts_at") == ascending[::-1]
+    default = keys(await read_pages(), "created_at")
+    assert default == sorted(default, reverse=True)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"order_by": "title"},
+        {"order_by": ""},
+        {"order_by": "starts_at", "order": "up"},
+        {"order": "desc"},
+    ],
+)
+async def test_appointment_order_only_accepts_listed_values(client, user_token, params):
+    response = await client.get(
+        "/api/v1/appointments", params=params, headers=auth(user_token)
+    )
+    assert response.status_code == 422
+    assert "Extra inputs" not in response.text
+
+
 async def test_ticket_defaults_partial_update_and_filters(
     client, api_crm, user_token, test_user
 ):
@@ -1069,6 +1138,47 @@ async def test_only_one_simultaneous_edit_of_the_same_version_succeeds(
     assert (winner.status_code, loser.status_code) == (200, 409)
     assert loser.json() == MODIFIED
     assert (await client.get(path, headers=headers)).json() == winner.json()
+
+
+async def test_only_the_author_or_an_admin_can_edit_a_comment(
+    client, api_crm, user_token, admin_token, admin_user
+):
+    user, admin = auth(user_token), auth(admin_token)
+    root = "/api/v1/ticket-comments"
+    own = f"{root}/{api_crm['ticket-comments']['id']}"
+    response = await client.post(
+        root,
+        headers=admin,
+        json={"ticket_id": api_crm["tickets"]["id"], "body": "Del administrador"},
+    )
+    assert response.status_code == 201
+    others = response.json()
+    path = f"{root}/{others['id']}"
+
+    # El usuario atiende el ticket y puede leer el comentario, pero no editarlo.
+    assert (await client.get(path, headers=user)).json() == others
+    stale = {"expected_updated_at": "2020-01-01T00:00:00Z"}
+    for payload in ({"body": "Cambiado"}, {"body": "Cambiado", **stale}, {}):
+        response = await client.patch(path, headers=user, json=payload)
+        assert response.status_code == 403, response.text
+    assert (await client.get(path, headers=user)).json() == others
+
+    for headers, body in ((user, "Del autor"), (admin, "Corregido")):
+        response = await client.patch(own, headers=headers, json={"body": body})
+        assert response.status_code == 200
+        assert response.json()["body"] == body
+        assert response.json()["author_name"] == "Test User"
+
+    # Sin acceso al ticket no se distingue de un comentario inexistente.
+    response = await client.patch(
+        f"/api/v1/customers/{api_crm['customers']['id']}",
+        headers=admin,
+        json={"assigned_to_id": str(admin_user.id)},
+    )
+    assert response.status_code == 200
+    for hidden in (own, path):
+        response = await client.patch(hidden, headers=user, json={"body": "Cambiado"})
+        assert response.status_code == 404
 
 
 async def test_customer_partial_update_and_filters(

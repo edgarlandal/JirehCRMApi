@@ -93,7 +93,7 @@ Lectura: `||` significa exactamente uno; `o|`, cero o uno; `o{`, cero o muchos. 
 | --- | --- |
 | Recibir la petición | [app/modules/tickets/presentation/http/routes/tickets.py](../app/modules/tickets/presentation/http/routes/tickets.py) |
 | Validar entrada y definir respuesta | [app/modules/tickets/presentation/http/schemas/ticket.py](../app/modules/tickets/presentation/http/schemas/ticket.py) |
-| Aplicar reglas | [app/modules/tickets/application/use_cases/ticket.py](../app/modules/tickets/application/use_cases/ticket.py) y [app/shared/crm/application/use_cases/crm_base.py](../app/shared/crm/application/use_cases/crm_base.py) |
-| Consultar y guardar | [app/modules/tickets/infrastructure/persistence/repositories/ticket.py](../app/modules/tickets/infrastructure/persistence/repositories/ticket.py) y [app/shared/crm/infrastructure/persistence/repositories/crm_repository.py](../app/shared/crm/infrastructure/persistence/repositories/crm_repository.py) |
+| Aplicar reglas | [app/modules/tickets/application/use_cases/create_ticket.py](../app/modules/tickets/application/use_cases/create_ticket.py) y [app/shared/crm/application/use_cases/crm_relations.py](../app/shared/crm/application/use_cases/crm_relations.py) |
+| Consultar y guardar | [app/modules/tickets/infrastructure/persistence/repositories/sqlalchemy_ticket_repository.py](../app/modules/tickets/infrastructure/persistence/repositories/sqlalchemy_ticket_repository.py) y [app/shared/crm/infrastructure/persistence/repositories/crm_repository.py](../app/shared/crm/infrastructure/persistence/repositories/crm_repository.py) |
 | Definir la tabla | [app/modules/tickets/infrastructure/persistence/models/ticket.py](../app/modules/tickets/infrastructure/persistence/models/ticket.py) |
 | Abrir la sesión de base de datos | [app/core/database.py](../app/core/database.py) |

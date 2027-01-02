@@ -2233,6 +2233,38 @@
               ],
               "title": "Starts Until"
             }
+          },
+          {
+            "name": "order_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AppointmentOrderField"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order By"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SortOrder"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order"
+            }
           }
         ],
         "responses": {
@@ -3090,6 +3122,14 @@
           "ends_at"
         ],
         "title": "AppointmentCreate"
+      },
+      "AppointmentOrderField": {
+        "type": "string",
+        "enum": [
+          "starts_at"
+        ],
+        "title": "AppointmentOrderField",
+        "description": "Campos por los que se puede ordenar el listado."
       },
       "AppointmentResponse": {
         "properties": {
@@ -4714,6 +4754,14 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ServiceUpdate"
+      },
+      "SortOrder": {
+        "type": "string",
+        "enum": [
+          "asc",
+          "desc"
+        ],
+        "title": "SortOrder"
       },
       "TicketCommentCreate": {
         "properties": {

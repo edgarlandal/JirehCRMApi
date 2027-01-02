@@ -12,12 +12,9 @@ Compara el código (31 de diciembre de 2026, commit `40af406`) con [AGENTS.md](.
 
 | Módulo | Le falta | Imports indebidos en `application/` |
 | --- | --- | --- |
-| `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets` | Nada: son la plantilla para los demás | Ninguno |
+| `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets`, `ticket_comments` | Nada: son la plantilla para los demás | Ninguno |
 | `auth` | Entidad, contrato, excepciones, DTO, mapper | FastAPI, configuración, repositorio y tokens concretos |
-| `ticket_comments` | Entidad, contrato, excepciones, mapper, schemas propios | Modelos ORM propios y Pydantic |
 | `shared/crm` | No es un módulo, pero todos los CRM dependen de él | Pydantic y paginación |
-
-En `ticket_comments`, además, los schemas HTTP solo reexportan los DTO y una clase `...Service` agrupa varias operaciones.
 
 ### Por tema
 
@@ -353,19 +350,19 @@ Los módulos siguen el orden de sus dependencias, del más simple al más comple
 - **Rama:** `etapa-11-comentarios`
 - **Antes de empezar:** etapa 10 terminada, porque depende de tickets.
 
-- [ ] **Paso 11.1.** Crear en `domain/` la entidad `TicketComment`, sus excepciones y el contrato del repositorio. Aún sin conectar.
+- [x] **Paso 11.1.** Crear en `domain/` la entidad `TicketComment`, sus excepciones y el contrato del repositorio. Aún sin conectar.
   - Commit: `refactor(ticket_comments): agregar entidad, excepciones y contrato`
   - Terminado cuando: la suite sigue en verde y `domain/` solo importa la biblioteca estándar y su dominio.
-- [ ] **Paso 11.2.** Crear el mapper y adaptar el repositorio. La consulta que une ticket y cliente pasa a `queries/`.
+- [x] **Paso 11.2.** Crear el mapper y adaptar el repositorio. La consulta que une ticket y cliente pasa a `queries/`.
   - Commit: `refactor(ticket_comments): separar persistencia con mapper y repositorio`
   - Terminado cuando: el repositorio devuelve entidades y conserva el alcance y los filtros.
-- [ ] **Paso 11.3.** Crear un caso de uso por operación: crear, listar, consultar y editar. Conectarlos en `dependencies.py` y en las rutas.
+- [x] **Paso 11.3.** Crear un caso de uso por operación: crear, listar, consultar y editar. Conectarlos en `dependencies.py` y en las rutas.
   - Commit: `refactor(ticket_comments): dividir el servicio en casos de uso`
   - Terminado cuando: las rutas usan los casos nuevos, `application/` no importa FastAPI ni ORM y OpenAPI es idéntico.
-- [ ] **Paso 11.4.** Definir los schemas HTTP en `presentation/` y dejar los DTO en `application/`.
+- [x] **Paso 11.4.** Definir los schemas HTTP en `presentation/` y dejar los DTO en `application/`.
   - Commit: `refactor(ticket_comments): separar schemas HTTP de los DTO`
   - Terminado cuando: cada capa usa sus propios tipos y OpenAPI es idéntico.
-- [ ] **Paso 11.5.** Eliminar el servicio anterior y lo que quede sin uso.
+- [x] **Paso 11.5.** Eliminar el servicio anterior y lo que quede sin uso.
   - Commit: `refactor(ticket_comments): retirar el servicio anterior`
   - Terminado cuando: el módulo sale de la lista de excepciones de la prueba de arquitectura.
 
@@ -458,12 +455,13 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 - **Login:** se envía como formulario (`application/x-www-form-urlencoded`), con el correo en `username`. Credenciales incorrectas devuelven 400, no 401. El correo no distingue mayúsculas.
 - **Tokens:** el de acceso dura 60 minutos y el de renovación 7 días, por defecto. Cada renovación entrega uno nuevo que reemplaza al anterior. Haz una sola renovación a la vez: reutilizar uno viejo cierra la sesión.
 - **Orígenes permitidos por defecto:** `http://localhost:3000` y `http://localhost:5173`.
-- **Listados:** `limit` (máximo 100) y `offset`; responden `items`, `total`, `limit` y `offset`.
+- **Listados:** `limit` (máximo 100) y `offset`; responden `items`, `total`, `limit` y `offset`. Las citas aceptan `order_by=starts_at` y `order=asc|desc`.
 - **Nombres relacionados:** contactos, interacciones, citas y tickets incluyen campos `*_name` junto a cada identificador; los clientes, `assigned_to_name`, y los comentarios, `author_name`. Son solo de lectura: enviarlos en un alta o edición devuelve 422.
 - **Fechas:** siempre con zona horaria, por ejemplo `2027-01-15T10:00:00Z`.
 - **Edición parcial:** enviar solo lo que cambia. `null` borra un campo opcional y se rechaza en uno obligatorio.
 - **Ediciones simultáneas:** reenviar en `expected_updated_at` el texto exacto de `updated_at`, sin convertirlo con `Date`. Un 409 `Record was modified` indica que hay que recargar el registro. Detalle en [CRM.md](CRM.md#ediciones-simultáneas).
 - **Ticket:** mostrar solo los estados siguientes permitidos, según [CRM.md](CRM.md#estados-de-tickets).
+- **Comentarios:** mostrar «Editar» solo al autor (`author_user_id`) o a un `ADMIN`; en otro caso la API responde 403.
 - **404:** también significa «sin acceso».
 
 Los errores tienen cuatro formas; conviene un único intérprete:
@@ -481,7 +479,7 @@ La API todavía no ofrece lo siguiente, y no está programado:
 
 1. **Cambiar o recuperar la contraseña**, y verificar el correo.
 2. **Indicadores para un panel** de inicio.
-3. **Orden configurable** en los listados, y búsqueda por texto en citas e interacciones.
+3. **Orden configurable** en los listados, salvo el de citas por `starts_at`, y búsqueda por texto en citas e interacciones.
 
 ### Comprobación por módulo
 
@@ -502,7 +500,7 @@ Repetir al terminar cada módulo:
 | `interactions` | Rechaza un contacto de otro cliente |
 | `appointments` | Rechaza un final anterior al inicio |
 | `tickets` | Recorrido abierto → resuelto → cerrado → reabierto; rechaza abierto → cerrado |
-| `ticket_comments` | Comentar en un ticket propio; 404 en uno ajeno |
+| `ticket_comments` | Comentar en un ticket propio; 404 en uno ajeno; 403 al editar un comentario de otra persona |
 
 ## Riesgos
 

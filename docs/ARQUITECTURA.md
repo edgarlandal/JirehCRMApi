@@ -359,7 +359,7 @@ app/
 
 En concreto, dejaría `CustomerCreateRequest` y `CustomerResponse` en `customers/presentation/http/schemas`, aunque hoy sus definiciones estén en `application/dto/customer.py` y el archivo de schema solo las reexporte. Movería gradualmente `CRMInput`, `CRMPatch`, `CRMResponse` y los modelos Pydantic por recurso desde `shared/crm/application/dto` a los schemas HTTP de cada módulo. `shared/crm` puede conservar políticas, contratos de repositorio y lógica común de CRM, pero no debería ser dueño del contrato HTTP público.
 
-La paginación requiere una separación puntual: `limit`/`offset` son parámetros HTTP, mientras el resultado paginado del caso de uso puede ser un `PageResult(items, total, limit, offset)` interno. La capa HTTP lo convierte en `PaginatedResponse[ResourceResponse]`. Así `application/queries.py` deja de heredar de un modelo destinado a parsear query strings y `CRMService` deja de construir respuestas HTTP parametrizadas. Hay que conservar exactamente el JSON actual (`items`, `total`, `limit`, `offset`) durante la transición.
+La paginación requiere una separación puntual: `limit`/`offset` son parámetros HTTP, mientras el resultado paginado del caso de uso puede ser un `PageResult(items, total, limit, offset)` interno. La capa HTTP lo convierte en `PaginatedResponse[ResourceResponse]`. Así `application/queries.py` deja de heredar de un modelo destinado a parsear query strings. Hay que conservar exactamente el JSON actual (`items`, `total`, `limit`, `offset`) durante la transición.
 
 ### Decisiones concretas sobre `app/api/`
 

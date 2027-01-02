@@ -17,7 +17,7 @@ Se implementan modelos, esquemas, repositorios, servicios, migraciones y rutas H
 
 Cada modulo mantiene DTO/casos de uso en `application/`, modelos/repositorios en `infrastructure/persistence/` y endpoints/esquemas en `presentation/http/`. `presentation/http/dependencies.py` de cada modulo ensambla las dependencias y `app/main.py` monta sus routers.
 
-Todos los recursos siguen la estructura estándar (entidad, un caso de uso por operación y repositorio que devuelve entidades), salvo los comentarios, que conservan `TicketCommentService`.
+Todos los recursos siguen la estructura estándar (entidad, un caso de uso por operación y repositorio que devuelve entidades).
 
 ## Endpoints
 
@@ -63,7 +63,7 @@ Los filtros de los esquemas `Filters` se reciben como query parameters, no como 
 
 El catálogo es consultable por todos los usuarios activos y administrable solo por `ADMIN`. Los listados pueden incluir registros desactivados para consultar historial y permiten filtrarlos explícitamente. `is_internal` describe el comentario; esta fase solo tiene empleados, sin acceso de clientes externos.
 
-Los servicios aplican el alcance de acceso en SQL antes de obtener un registro y antes de contar/paginar. UUID inexistentes o fuera de alcance devuelven 404. Los comentarios se consultan mediante un join a ticket y cliente; crear o listar por ticket valida primero el acceso al ticket.
+Los servicios aplican el alcance de acceso en SQL antes de obtener un registro y antes de contar/paginar. UUID inexistentes o fuera de alcance devuelven 404. Los comentarios se consultan mediante un join a ticket y cliente; crear o listar por ticket valida primero el acceso al ticket. Solo su autor o un `ADMIN` puede editar un comentario; otro usuario con acceso al ticket puede leerlo, pero recibe 403 al editarlo.
 
 Los responsables deben existir y estar activos al asignarse. `GET /api/v1/users/assignable` lista a cualquier usuario activo los candidatos, ordenados por nombre y solo con `id` y `name`. Las nuevas asociaciones requieren contactos y servicios activos; desactivar uno no invalida asociaciones históricas. Los autores/creadores provienen exclusivamente de `actor.id`.
 
@@ -104,7 +104,7 @@ Aunque no se envíe `expected_updated_at`, si otra petición cambia el estado mi
 
 ## Consultas y uso de servicios
 
-Cada caso de uso recibe por el constructor los contratos que necesita, y `execute` recibe el usuario autenticado. Los comentarios conservan `TicketCommentService` hasta su migración:
+Cada caso de uso recibe por el constructor los contratos que necesita, y `execute` recibe el usuario autenticado. Por ejemplo:
 
 ```python
 from app.modules.tickets.application.dto.ticket import TicketChanges
@@ -126,7 +126,7 @@ ticket = await UpdateTicketUseCase(tickets, get_crm_relations(db)).execute(
 )
 ```
 
-Los filtros incluyen, según entidad, cliente, contacto, servicio, responsable, estado, prioridad, actividad, canal y fechas. Las fechas de filtro son inclusivas. La búsqueda textual es una subcadena literal; `%` y `_` se escapan. El orden es `created_at DESC, id DESC`, con `offset`, límite inicial 20 y máximo 100. El total corresponde al mismo alcance y filtros.
+Los filtros incluyen, según entidad, cliente, contacto, servicio, responsable, estado, prioridad, actividad, canal y fechas. Las fechas de filtro son inclusivas. La búsqueda textual es una subcadena literal; `%` y `_` se escapan. El orden es `created_at DESC, id DESC`; las citas aceptan además `order_by=starts_at` y `order=asc|desc` (`asc` si se omite), con `id` como desempate en el mismo sentido. Otro valor, u `order` sin `order_by`, devuelve 422. Los listados se paginan con `offset`, límite inicial 20 y máximo 100. El total corresponde al mismo alcance y filtros.
 
 Las respuestas contienen campos escalares y UUID, sin colecciones anidadas. Contactos, interacciones, citas y tickets añaden el nombre de cada registro relacionado (`customer_name`, `contact_name`, `service_name`, `assigned_to_name`, `created_by_name`); los clientes añaden `assigned_to_name`, que es `null` si no tienen responsable, y los comentarios, `author_name`. Se calculan en la misma consulta y son de solo lectura. No requieren carga de relaciones durante serialización. Todas las relaciones tienen `lazy="raise"`; quien necesite navegar relaciones debe cargarlas explícitamente con `selectinload`, como muestran las pruebas.
 
