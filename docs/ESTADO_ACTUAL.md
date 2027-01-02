@@ -1,12 +1,12 @@
 # Estado actual del proyecto
 
-Actualizado el 1 de enero de 2027, tras la etapa 6 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
+Actualizado el 1 de enero de 2027, tras la etapa 7 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
 
 ## Resumen
 
 - La API está completa para su alcance actual: autenticación, usuarios, administración y siete recursos CRM (28 rutas, 47 operaciones). `docs/openapi.json` coincide con el código.
-- `users`, `catalog` y `customers` cumplen la arquitectura y sirven de plantilla. En los demás módulos CRM, la capa de aplicación ya no depende de FastAPI, pero sí de sus modelos ORM y de Pydantic.
-- **La suite está en verde: 303 pruebas pasan.**
+- `users`, `catalog`, `customers` y `contacts` cumplen la arquitectura y sirven de plantilla. En los demás módulos CRM, la capa de aplicación ya no depende de FastAPI, pero sí de sus modelos ORM y de Pydantic.
+- **La suite está en verde: 307 pruebas pasan.**
 - **No está lista para producción.** Falta la etapa de despliegue; Nginx tiene un dominio de ejemplo.
 
 ## Estado por módulo
@@ -17,7 +17,8 @@ Actualizado el 1 de enero de 2027, tras la etapa 6 del [plan de trabajo](PLAN_DE
 | `users` | Perfil propio, empleados asignables y administración | Plantilla: entidad, puertos, casos de uso y mapper, sin imports indebidos |
 | `catalog` | Alta, listado con filtros, consulta, edición y desactivación | Estándar completo: entidad, contrato, mapper y un caso de uso por operación |
 | `customers` | Alta, listado con filtros, consulta, edición, archivado y registro de reasignaciones | Estándar completo |
-| `contacts`, `interactions`, `appointments`, `tickets`, `ticket_comments` | Alta, listado con filtros, consulta y edición; desactivar en contactos | Carpetas por capa, pero cada servicio importa el modelo ORM de su recurso |
+| `contacts` | Alta, listado con filtros, consulta, edición y desactivación | Estándar completo |
+| `interactions`, `appointments`, `tickets`, `ticket_comments` | Alta, listado con filtros, consulta y edición | Carpetas por capa, pero cada servicio importa el modelo ORM de su recurso |
 | `shared/crm` | Alcance por responsable, relaciones, paginación, CRUD común | Excepciones y contratos propios; los DTO y filtros usan Pydantic en aplicación |
 
 Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
@@ -26,12 +27,12 @@ Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 
 | Comprobación | Resultado |
 | --- | --- |
-| `test/integration` | 168 pasan y 2 se omiten: requieren PostgreSQL |
+| `test/integration` | 172 pasan y 2 se omiten: requieren PostgreSQL |
 | `test/unit` y `test/test_logging.py` | 135 pasan |
-| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas en el paso 2.9; las 170 pruebas de integración pasan tras la etapa 6 |
+| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 174 pruebas de integración pasan tras la etapa 7 |
 | `scripts/security_probes.py` | 7 pasan, 7 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
-| Límites entre capas | 20 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
+| Límites entre capas | 18 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
 | OpenAPI generado frente a `docs/openapi.json` | Idénticos |
 
 La suite usa SQLite en memoria; `verify_crm_migration.py` repite las pruebas de integración en una base PostgreSQL desechable. No se comprobó qué revisión tiene la base de la aplicación ni se probó la imagen Docker.
@@ -61,9 +62,9 @@ Ninguno reproducido pendiente.
 ## Deuda de la migración
 
 - **Fachada usada por pruebas y scripts:** `app/core/security.py`; se retira en el paso 12.6.
-- **Módulos CRM:** faltan entidad, mapper, casos de uso y schemas propios (etapas 7 a 11; `catalog` y `customers` ya están migrados).
+- **Módulos CRM:** faltan entidad, mapper, casos de uso y schemas propios (etapas 8 a 11; `catalog`, `customers` y `contacts` ya están migrados).
 - **`auth`:** falta separar tokens, sesiones y errores HTTP de la aplicación (etapa 12).
 
 ## Siguientes pasos sugeridos
 
-El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 6 está implementada; sigue su prueba de cierre y después la etapa 7: contactos.
+El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 7 está implementada; sigue su prueba de cierre y después la etapa 8: interacciones.

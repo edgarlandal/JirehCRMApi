@@ -7,8 +7,8 @@ from app.core.database import get_async_db
 from app.modules.catalog.infrastructure.persistence.repositories.sqlalchemy_service_repository import (
     SQLAlchemyServiceRepository,
 )
-from app.modules.contacts.infrastructure.persistence.repositories.contact import (
-    ContactRepository,
+from app.modules.contacts.infrastructure.persistence.repositories.sqlalchemy_contact_repository import (
+    SQLAlchemyContactRepository,
 )
 from app.modules.customers.infrastructure.persistence.repositories.sqlalchemy_customer_repository import (
     SQLAlchemyCustomerRepository,
@@ -24,7 +24,7 @@ def get_crm_relations(
 ) -> CRMRelations:
     return CRMRelations(
         customers=SQLAlchemyCustomerRepository(db),
-        contacts=ContactRepository(db=db),
+        contacts=SQLAlchemyContactRepository(db),
         users=SQLAlchemyUserRepository(db),
         catalog=SQLAlchemyServiceRepository(db),
     )

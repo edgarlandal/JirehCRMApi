@@ -528,6 +528,89 @@ async def test_catalog_partial_update_and_filters(client, admin_token, user_toke
         assert response.json() == {"detail": "Resource not found"}
 
 
+async def test_contact_partial_update_filters_and_deactivation(
+    client, api_crm, admin_token, user_token
+):
+    headers = auth(user_token)
+    ana = api_crm["contacts"]
+    response = await client.post(
+        "/api/v1/customers",
+        headers=auth(admin_token),
+        json={"name": "Ajeno", "customer_type": "COMPANY"},
+    )
+    foreign_id = response.json()["id"]
+    payload = {"firstname": "Luis", "lastname": "Mora_1", "phone": "555"}
+    response = await client.post(
+        "/api/v1/contacts",
+        headers=headers,
+        json={**payload, "customer_id": foreign_id},
+    )
+    assert response.status_code == 404
+    response = await client.post(
+        "/api/v1/contacts",
+        headers=auth(admin_token),
+        json={**payload, "customer_id": foreign_id},
+    )
+    foreign = response.json()
+    response = await client.post(
+        "/api/v1/contacts",
+        headers=headers,
+        json={**payload, "customer_id": ana["customer_id"]},
+    )
+    luis = response.json()
+
+    path = f"/api/v1/contacts/{luis['id']}"
+    response = await client.patch(path, headers=headers, json={"phone": None})
+    assert response.status_code == 200
+    updated = response.json()
+    assert updated == {**luis, "phone": None, "updated_at": updated["updated_at"]}
+    luis = updated
+
+    response = await client.post(
+        f"/api/v1/contacts/{ana['id']}/deactivate", headers=headers
+    )
+    assert response.json()["is_active"] is False
+    ana = response.json()
+    for token, query, expected in (
+        (admin_token, {}, [luis, foreign, ana]),
+        (user_token, {}, [luis, ana]),
+        (user_token, {"limit": 1, "offset": 1}, [ana]),
+        (user_token, {"search": "mora_"}, [luis]),
+        (user_token, {"search": "ana@example"}, [ana]),
+        (user_token, {"is_active": "false"}, [ana]),
+        (user_token, {"customer_id": foreign_id}, []),
+        (user_token, {"created_until": "2020-01-01T00:00:00Z"}, []),
+    ):
+        response = await client.get(
+            "/api/v1/contacts", params=query, headers=auth(token)
+        )
+        assert response.json()["items"] == expected
+
+    # Desactivado no admite asociaciones nuevas, pero conserva las existentes.
+    ticket = {
+        "customer_id": ana["customer_id"],
+        "contact_id": ana["id"],
+        "subject": "Nuevo",
+        "description": "Detalle",
+    }
+    response = await client.post("/api/v1/tickets", headers=headers, json=ticket)
+    assert response.status_code == 422
+    assert response.json() == {"detail": "New associations require an active contact"}
+    response = await client.patch(
+        f"/api/v1/tickets/{api_crm['tickets']['id']}",
+        headers=headers,
+        json={"contact_id": ana["id"], "priority": "HIGH"},
+    )
+    assert response.status_code == 200
+
+    response = await client.patch(
+        f"/api/v1/contacts/{ana['id']}", headers=headers, json={"is_active": True}
+    )
+    assert response.json()["is_active"] is True
+    response = await client.post("/api/v1/tickets", headers=headers, json=ticket)
+    assert response.status_code == 201
+
+
 async def test_customer_partial_update_and_filters(
     client, admin_token, user_token, test_user, admin_user
 ):
