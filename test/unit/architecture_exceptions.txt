@@ -11,8 +11,6 @@ app/modules/auth/application/use_cases/authenticate.py -> fastapi
 app/modules/auth/infrastructure/security/tokens.py -> fastapi
 app/modules/contacts/application/dto/contact.py -> pydantic
 app/modules/contacts/application/use_cases/contact.py -> app.modules.contacts.infrastructure.persistence.models.contact
-app/modules/customers/application/dto/customer.py -> pydantic
-app/modules/customers/application/use_cases/customer.py -> app.modules.customers.infrastructure.persistence.models.customer
 app/modules/interactions/application/use_cases/interaction.py -> app.modules.interactions.infrastructure.persistence.models.interaction
 app/modules/ticket_comments/application/use_cases/ticket_comment.py -> app.modules.ticket_comments.infrastructure.persistence.models.ticket_comment
 app/modules/tickets/application/dto/ticket.py -> pydantic

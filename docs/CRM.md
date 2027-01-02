@@ -17,7 +17,7 @@ Se implementan modelos, esquemas, repositorios, servicios, migraciones y rutas H
 
 Cada modulo mantiene DTO/casos de uso en `application/`, modelos/repositorios en `infrastructure/persistence/` y endpoints/esquemas en `presentation/http/`. `presentation/http/dependencies.py` de cada modulo ensambla las dependencias y `app/main.py` monta sus routers.
 
-El catálogo ya sigue la estructura estándar: entidad `Service`, un caso de uso por operación y `SQLAlchemyServiceRepository`. Los demás recursos conservan una clase `...Service` que agrupa sus operaciones.
+El catálogo y los clientes ya siguen la estructura estándar: entidad, un caso de uso por operación y repositorio que devuelve entidades. Los demás recursos conservan una clase `...Service` que agrupa sus operaciones.
 
 ## Endpoints
 
@@ -59,7 +59,7 @@ Los filtros de los esquemas `Filters` se reciben como query parameters, no como 
 
 ## Autorización y validaciones
 
-`ADMIN` activo gestiona todos los recursos. `USER` activo accede únicamente a clientes asignados a él y a sus recursos. Crear un cliente como `USER` fuerza su propia asignación; solo `ADMIN` puede reasignarlo, incluso a `null`. Asignar una cita o ticket a otro empleado **no concede acceso** a ese empleado si no es responsable del cliente. Reasignar el cliente cambia el acceso a todo su historial.
+`ADMIN` activo gestiona todos los recursos. `USER` activo accede únicamente a clientes asignados a él y a sus recursos. Crear un cliente como `USER` fuerza su propia asignación; solo `ADMIN` puede reasignarlo, incluso a `null`. Asignar una cita o ticket a otro empleado **no concede acceso** a ese empleado si no es responsable del cliente. Reasignar el cliente cambia el acceso a todo su historial. El log registra cada reasignación y archivado (`crm.customer_reassigned`, `crm.customer_archived`) con los identificadores de actor, cliente y responsables, sin datos personales.
 
 El catálogo es consultable por todos los usuarios activos y administrable solo por `ADMIN`. Los listados pueden incluir registros desactivados para consultar historial y permiten filtrarlos explícitamente. `is_internal` describe el comentario; esta fase solo tiene empleados, sin acceso de clientes externos.
 
@@ -91,7 +91,7 @@ Repetir el estado actual es idempotente. Resolver establece `resolved_at`; cerra
 
 ## Consultas y uso de servicios
 
-Salvo en el catálogo, cada servicio recibe su repositorio y cada operación pública recibe el usuario autenticado:
+Salvo en el catálogo y los clientes, cada servicio recibe su repositorio y cada operación pública recibe el usuario autenticado:
 
 ```python
 from app.modules.tickets.infrastructure.persistence.repositories.ticket import (

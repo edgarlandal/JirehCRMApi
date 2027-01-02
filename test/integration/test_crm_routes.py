@@ -3,6 +3,7 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
+from loguru import logger
 from sqlalchemy import event
 
 from app.core.security import create_access_token
@@ -447,6 +448,112 @@ async def test_catalog_partial_update_and_filters(client, admin_token, user_toke
         )
         assert response.status_code == 404
         assert response.json() == {"detail": "Resource not found"}
+
+
+async def test_customer_partial_update_and_filters(
+    client, admin_token, user_token, test_user, admin_user
+):
+    created = []
+    for payload in (
+        {"name": "Ana Ruiz", "customer_type": "PERSON", "notes": "Nota"},
+        {"name": "ACME", "customer_type": "COMPANY", "tax_id": "ACM_01"},
+        {"name": "Sin responsable", "customer_type": "COMPANY"},
+    ):
+        response = await client.post(
+            "/api/v1/customers", headers=auth(admin_token), json=payload
+        )
+        assert response.status_code == 201
+        assert response.json()["created_by_id"] == str(admin_user.id)
+        created.append(response.json())
+    person, company, unassigned = created
+
+    updated = []
+    for record, patch in (
+        (person, {"notes": None, "status": "ACTIVE"}),
+        (company, {}),
+    ):
+        response = await client.patch(
+            f"/api/v1/customers/{record['id']}",
+            headers=auth(admin_token),
+            json={**patch, "assigned_to_id": str(test_user.id)},
+        )
+        assert response.status_code == 200
+        assert response.json() == {
+            **record,
+            **patch,
+            "assigned_to_id": str(test_user.id),
+            "updated_at": response.json()["updated_at"],
+        }
+        updated.append(response.json())
+    person, company = updated
+
+    for token, query, expected in (
+        (admin_token, {}, [unassigned, company, person]),
+        (user_token, {}, [company, person]),
+        (user_token, {"limit": 1, "offset": 1}, [person]),
+        (user_token, {"search": "acm_"}, [company]),
+        (user_token, {"customer_type": "PERSON"}, [person]),
+        (user_token, {"status": "ACTIVE"}, [person]),
+        (admin_token, {"assigned_to_id": str(test_user.id)}, [company, person]),
+        (user_token, {"created_until": "2020-01-01T00:00:00Z"}, []),
+    ):
+        response = await client.get(
+            "/api/v1/customers", params=query, headers=auth(token)
+        )
+        assert response.json()["items"] == expected
+
+    # Un cliente ajeno responde 404 aunque además falte permiso para reasignar.
+    response = await client.patch(
+        f"/api/v1/customers/{unassigned['id']}",
+        headers=auth(user_token),
+        json={"assigned_to_id": str(test_user.id)},
+    )
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Resource not found"}
+
+
+async def test_customer_reassignment_and_archive_are_logged_without_personal_data(
+    client, api_crm, admin_token, test_user, admin_user
+):
+    records = []
+    sink = logger.add(lambda message: records.append(message.record["extra"]))
+    customer_id = api_crm["customers"]["id"]
+    try:
+        for payload in (
+            {"assigned_to_id": str(admin_user.id), "name": "Privado"},
+            {"assigned_to_id": str(admin_user.id)},
+            {"status": "INACTIVE"},
+            {"status": "INACTIVE"},
+            {"notes": "Privado"},
+        ):
+            response = await client.patch(
+                f"/api/v1/customers/{customer_id}",
+                headers=auth(admin_token),
+                json=payload,
+            )
+            assert response.status_code == 200
+    finally:
+        logger.remove(sink)
+
+    common = {"actor_id": str(admin_user.id), "customer_id": customer_id}
+    logged = [
+        {
+            key: value
+            for key, value in extra.items()
+            if key not in {"correlation_id", "serialized"}
+        }
+        for extra in records
+        if str(extra.get("event", "")).startswith("crm.")
+    ]
+    assert logged == [
+        {
+            "event": "crm.customer_reassigned",
+            **common,
+            "previous_assigned_to_id": str(test_user.id),
+            "assigned_to_id": str(admin_user.id),
+        },
+        {"event": "crm.customer_archived", **common},
+    ]
 
 
 async def test_relation_removed_before_saving_returns_conflict(

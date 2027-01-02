@@ -7,8 +7,11 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app.modules.customers.application.use_cases.customer import CustomerService
-from app.modules.customers.presentation.http.schemas.customer import CustomerCreate
+from app.modules.customers.application.dto.customer import CreateCustomer
+from app.modules.customers.application.use_cases.create_customer import (
+    CreateCustomerUseCase,
+)
+from app.modules.customers.domain.enums import CustomerType
 from app.modules.tickets.application.use_cases.ticket import TicketService
 from app.modules.tickets.presentation.http.schemas.ticket import TicketCreate
 from app.modules.users.domain.entities.user import User
@@ -47,10 +50,12 @@ def relations_with_readers(*, user: User) -> CRMRelations:
 async def test_employee_creates_customer_with_injected_storage():
     actor = employee()
     repo = SimpleNamespace(create=AsyncMock(side_effect=lambda record: record))
-    service = CustomerService(repo, relations_with_readers(user=actor))
+    use_case = CreateCustomerUseCase(repo, relations_with_readers(user=actor))
 
-    customer = await service.create(
-        CustomerCreate(name=" ACME ", customer_type="COMPANY", assigned_to_id=uuid4()),
+    customer = await use_case.execute(
+        CreateCustomer(
+            name="ACME", customer_type=CustomerType.COMPANY, assigned_to_id=uuid4()
+        ),
         actor,
     )
 
