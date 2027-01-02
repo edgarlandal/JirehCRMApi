@@ -30,8 +30,11 @@ class MappedCRMRepository[Entity, Model]:
         /,
         *,
         owner_id: UUID | None = None,
+        expected: Mapping[str, object] | None = None,
     ) -> Entity | None:
-        model = await self._records.get_by_id(record_id, owner_id=owner_id)
+        model = await self._records.get_for_update(
+            record_id, owner_id=owner_id, expected=expected
+        )
         if model is None:
             return None
         return self._to_domain(await self._records.update(model, changes))

@@ -17,7 +17,7 @@ Se implementan modelos, esquemas, repositorios, servicios, migraciones y rutas H
 
 Cada modulo mantiene DTO/casos de uso en `application/`, modelos/repositorios en `infrastructure/persistence/` y endpoints/esquemas en `presentation/http/`. `presentation/http/dependencies.py` de cada modulo ensambla las dependencias y `app/main.py` monta sus routers.
 
-El catálogo, los clientes, los contactos, las interacciones y las citas ya siguen la estructura estándar: entidad, un caso de uso por operación y repositorio que devuelve entidades. Los demás recursos conservan una clase `...Service` que agrupa sus operaciones.
+Todos los recursos siguen la estructura estándar (entidad, un caso de uso por operación y repositorio que devuelve entidades), salvo los comentarios, que conservan `TicketCommentService`.
 
 ## Endpoints
 
@@ -89,24 +89,30 @@ Los tickets nacen en `OPEN`; el cliente de la API no controla `resolved_at` ni `
 
 Repetir el estado actual es idempotente. Resolver establece `resolved_at`; cerrar conserva esa fecha y establece `closed_at`; reabrir a `OPEN` limpia ambas. No se permite cerrar sin resolver. Un CHECK adicional protege la coherencia entre estados y fechas.
 
+Si otra petición cambia el estado mientras se procesa un PATCH que también lo envía, la segunda recibe 409 `Record was modified` y no guarda nada. Los PATCH que no incluyen `status` no se rechazan por ese motivo.
+
 ## Consultas y uso de servicios
 
-Salvo en el catálogo, los clientes, los contactos, las interacciones y las citas, cada servicio recibe su repositorio y cada operación pública recibe el usuario autenticado:
+Cada caso de uso recibe por el constructor los contratos que necesita, y `execute` recibe el usuario autenticado. Los comentarios conservan `TicketCommentService` hasta su migración:
 
 ```python
-from app.modules.tickets.infrastructure.persistence.repositories.ticket import (
-    TicketRepository,
+from app.modules.tickets.application.dto.ticket import TicketChanges
+from app.modules.tickets.application.use_cases.list_tickets import ListTicketsUseCase
+from app.modules.tickets.application.use_cases.update_ticket import UpdateTicketUseCase
+from app.modules.tickets.domain.enums import TicketPriority, TicketStatus
+from app.modules.tickets.domain.repositories.ticket_repository import TicketCriteria
+from app.modules.tickets.infrastructure.persistence.repositories.sqlalchemy_ticket_repository import (
+    SQLAlchemyTicketRepository,
 )
-from app.modules.tickets.presentation.http.schemas.ticket import (
-    TicketFilters,
-    TicketUpdate,
-)
-from app.modules.tickets.application.use_cases.ticket import TicketService
 from app.shared.crm.presentation.http.dependencies import get_crm_relations
 
-service = TicketService(TicketRepository(db), get_crm_relations(db))
-page = await service.get_all(TicketFilters(status="OPEN", limit=20), actor)
-ticket = await service.update(ticket_id, TicketUpdate(priority="HIGH"), actor)
+tickets = SQLAlchemyTicketRepository(db)
+records, total = await ListTicketsUseCase(tickets).execute(
+    TicketCriteria(status=TicketStatus.OPEN), actor
+)
+ticket = await UpdateTicketUseCase(tickets, get_crm_relations(db)).execute(
+    ticket_id, TicketChanges(priority=TicketPriority.HIGH), actor
+)
 ```
 
 Los filtros incluyen, según entidad, cliente, contacto, servicio, responsable, estado, prioridad, actividad, canal y fechas. Las fechas de filtro son inclusivas. La búsqueda textual es una subcadena literal; `%` y `_` se escapan. El orden es `created_at DESC, id DESC`, con `offset`, límite inicial 20 y máximo 100. El total corresponde al mismo alcance y filtros.

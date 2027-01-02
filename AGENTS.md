@@ -160,7 +160,7 @@ Hoy cada mutación de un repositorio hace su propio `commit`, así que dos escri
 
 ### Código que aún no cumple
 
-Salvo `catalog`, `customers`, `contacts`, `interactions` y `appointments`, los servicios CRM todavía importan en `application/` el modelo ORM de su recurso y Pydantic, y `auth` importa FastAPI y adaptadores concretos. Es deuda conocida, no un patrón que copiar:
+`ticket_comments` todavía importa en `application/` el modelo ORM de su recurso y Pydantic, y `auth` importa FastAPI y adaptadores concretos. Es deuda conocida, no un patrón que copiar:
 
 - **Módulo o caso de uso nuevo:** cumple estas reglas por completo.
 - **Cambio pequeño en un módulo existente:** respeta su estructura actual y no añadas violaciones nuevas.

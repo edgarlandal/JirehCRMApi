@@ -1,13 +1,17 @@
+import asyncio
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 import pytest_asyncio
 from loguru import logger
-from sqlalchemy import event
+from sqlalchemy import event, update
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from app.core.database import get_async_db
 from app.core.security import create_access_token
 from app.main import create_app
+from app.modules.tickets.infrastructure.persistence.models.ticket import Ticket
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
 
 RESOURCES = (
@@ -767,6 +771,137 @@ async def test_appointment_is_moved_filtered_and_keeps_a_valid_interval(
             "/api/v1/appointments", params=query, headers=headers
         )
         assert response.json()["items"] == expected
+
+
+async def test_ticket_defaults_partial_update_and_filters(
+    client, api_crm, user_token, test_user
+):
+    headers = auth(user_token)
+    linked = api_crm["tickets"]
+    response = await client.post(
+        "/api/v1/tickets",
+        headers=headers,
+        json={
+            "customer_id": linked["customer_id"],
+            "subject": "Red 100%",
+            "description": "Lenta",
+        },
+    )
+    assert response.status_code == 201
+    created = response.json()
+    assert (created["status"], created["priority"]) == ("OPEN", "NORMAL")
+    assert created["resolved_at"] is created["closed_at"] is None
+
+    patch = {"priority": "URGENT", "assigned_to_id": str(test_user.id)}
+    response = await client.patch(
+        f"/api/v1/tickets/{created['id']}",
+        headers=headers,
+        json={**patch, "status": "RESOLVED"},
+    )
+    assert response.status_code == 200
+    plain = response.json()
+    assert plain["resolved_at"] is not None
+    assert plain == {
+        **created,
+        **patch,
+        "status": "RESOLVED",
+        "assigned_to_name": "Test User",
+        "resolved_at": plain["resolved_at"],
+        "updated_at": plain["updated_at"],
+    }
+
+    for query, expected in (
+        ({}, [plain, linked]),
+        ({"limit": 1, "offset": 1}, [linked]),
+        ({"search": "100%"}, [plain]),
+        ({"status": "RESOLVED"}, [plain]),
+        ({"priority": "NORMAL"}, [linked]),
+        ({"assigned_to_id": str(test_user.id)}, [plain]),
+        ({"contact_id": linked["contact_id"]}, [linked]),
+        ({"service_id": linked["service_id"]}, [linked]),
+        ({"created_until": "2020-01-01T00:00:00Z"}, []),
+    ):
+        response = await client.get("/api/v1/tickets", params=query, headers=headers)
+        assert response.json()["items"] == expected
+
+
+@pytest.mark.parametrize(
+    "patch,status",
+    [
+        ({"status": "RESOLVED", "priority": "HIGH"}, 409),
+        ({"status": "OPEN"}, 409),
+        ({"priority": "HIGH"}, 200),
+    ],
+)
+async def test_ticket_status_changed_after_reading_is_not_overwritten(
+    client, api_crm, user_token, db_session, monkeypatch, patch, status
+):
+    headers = auth(user_token)
+    path = f"/api/v1/tickets/{api_crm['tickets']['id']}"
+    validate_links = CRMRelations.validate_links
+
+    async def another_request_starts_the_ticket(self, *args):
+        await validate_links(self, *args)
+        # Sin sincronizar la sesión, que conserva la copia leída antes.
+        await db_session.execute(
+            update(Ticket).values(status="IN_PROGRESS"),
+            execution_options={"synchronize_session": False},
+        )
+        await db_session.commit()
+
+    monkeypatch.setattr(
+        CRMRelations, "validate_links", another_request_starts_the_ticket
+    )
+    response = await client.patch(path, headers=headers, json=patch)
+    assert response.status_code == status
+    saved = (await client.get(path, headers=headers)).json()
+    assert saved["status"] == "IN_PROGRESS"
+    assert saved["resolved_at"] is None
+    if status == 409:
+        assert response.json() == {"detail": "Record was modified"}
+        assert saved["priority"] == "NORMAL"
+    else:
+        assert saved["priority"] == "HIGH"
+
+
+@pytest.mark.parametrize("role_token", ["user_token", "admin_token"])
+async def test_only_one_simultaneous_ticket_status_change_succeeds(
+    client, api_crm, engine_test, monkeypatch, request, role_token
+):
+    if engine_test.dialect.name != "postgresql":
+        pytest.skip("Requiere bloqueos de fila; lo ejecuta verify_crm_migration")
+    headers = auth(request.getfixturevalue(role_token))
+    path = f"/api/v1/tickets/{api_crm['tickets']['id']}"
+
+    async def independent_session():
+        async with async_sessionmaker(engine_test, expire_on_commit=False)() as session:
+            yield session
+
+    overrides = client._transport.app.dependency_overrides
+    monkeypatch.setitem(overrides, get_async_db, independent_session)
+    both_read = asyncio.Barrier(2)
+    validate_links = CRMRelations.validate_links
+
+    async def validate_together(self, *args):
+        await validate_links(self, *args)
+        await both_read.wait()
+
+    monkeypatch.setattr(CRMRelations, "validate_links", validate_together)
+    targets = ("IN_PROGRESS", "RESOLVED")
+    responses = await asyncio.gather(
+        *(
+            client.patch(path, headers=headers, json={"status": target})
+            for target in targets
+        )
+    )
+
+    assert sorted(response.status_code for response in responses) == [200, 409]
+    winner = next(
+        target
+        for target, response in zip(targets, responses)
+        if response.status_code == 200
+    )
+    assert (await client.get(path, headers=headers)).json()["status"] == winner
 
 
 async def test_customer_partial_update_and_filters(

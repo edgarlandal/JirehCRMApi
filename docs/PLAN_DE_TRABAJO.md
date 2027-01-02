@@ -12,13 +12,12 @@ Compara el código (31 de diciembre de 2026, commit `40af406`) con [AGENTS.md](.
 
 | Módulo | Le falta | Imports indebidos en `application/` |
 | --- | --- | --- |
-| `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments` | Nada: son la plantilla para los demás | Ninguno |
+| `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets` | Nada: son la plantilla para los demás | Ninguno |
 | `auth` | Entidad, contrato, excepciones, DTO, mapper | FastAPI, configuración, repositorio y tokens concretos |
 | `ticket_comments` | Entidad, contrato, excepciones, mapper, schemas propios | Modelos ORM propios y Pydantic |
-| `tickets` | Lo mismo | Lo mismo |
 | `shared/crm` | No es un módulo, pero todos los CRM dependen de él | Pydantic y paginación |
 
-En los dos módulos CRM pendientes, además, los schemas HTTP solo reexportan los DTO y una clase `...Service` agrupa varias operaciones.
+En `ticket_comments`, además, los schemas HTTP solo reexportan los DTO y una clase `...Service` agrupa varias operaciones.
 
 ### Por tema
 
@@ -32,7 +31,7 @@ En los dos módulos CRM pendientes, además, los schemas HTTP solo reexportan lo
 | Límite de peticiones | Cumple | General y por ruta; solo confía en el proxy configurado |
 | Validación de usuarios | Cumple | Longitudes limitadas; rechaza campos desconocidos |
 | Atomicidad | Parcial | El login guarda en varios commits separados |
-| Concurrencia | Parcial | Dos ediciones simultáneas de un ticket pueden pisarse |
+| Concurrencia | Parcial | El estado de un ticket está protegido; dos ediciones simultáneas del mismo campo en otros casos aún pueden pisarse |
 | Registro de operaciones sensibles | Parcial | Registran administración, reasignación y archivado de clientes; falta la reasignación de citas y tickets |
 | Pruebas | Parcial | Suite en verde desde la etapa 1; integración verificada también en PostgreSQL |
 
@@ -324,22 +323,22 @@ Los módulos siguen el orden de sus dependencias, del más simple al más comple
 - **Objetivo:** `tickets` cumple el estándar completo sin cambiar su contrato.
 - **Rama:** `etapa-10-tickets`
 
-- [ ] **Paso 10.1.** Crear en `domain/` la entidad `Ticket` y la política de transiciones en `policies/`, sus excepciones y el contrato del repositorio. Aún sin conectar.
+- [x] **Paso 10.1.** Crear en `domain/` la entidad `Ticket` y la política de transiciones en `policies/`, sus excepciones y el contrato del repositorio. Aún sin conectar.
   - Commit: `refactor(tickets): agregar entidad, excepciones y contrato`
   - Terminado cuando: la suite sigue en verde y `domain/` solo importa la biblioteca estándar y su dominio.
-- [ ] **Paso 10.2.** Crear el mapper y adaptar el repositorio. Conserva la búsqueda y los filtros.
+- [x] **Paso 10.2.** Crear el mapper y adaptar el repositorio. Conserva la búsqueda y los filtros.
   - Commit: `refactor(tickets): separar persistencia con mapper y repositorio`
   - Terminado cuando: el repositorio devuelve entidades y conserva el alcance y los filtros.
-- [ ] **Paso 10.3.** Crear un caso de uso por operación: crear, listar, consultar y editar. Conectarlos en `dependencies.py` y en las rutas.
+- [x] **Paso 10.3.** Crear un caso de uso por operación: crear, listar, consultar y editar. Conectarlos en `dependencies.py` y en las rutas.
   - Commit: `refactor(tickets): dividir el servicio en casos de uso`
   - Terminado cuando: las rutas usan los casos nuevos, `application/` no importa FastAPI ni ORM y OpenAPI es idéntico.
-- [ ] **Paso 10.4.** Definir los schemas HTTP en `presentation/` y dejar los DTO en `application/`.
+- [x] **Paso 10.4.** Definir los schemas HTTP en `presentation/` y dejar los DTO en `application/`.
   - Commit: `refactor(tickets): separar schemas HTTP de los DTO`
   - Terminado cuando: cada capa usa sus propios tipos y OpenAPI es idéntico.
-- [ ] **Paso 10.5.** Eliminar el servicio anterior y lo que quede sin uso.
+- [x] **Paso 10.5.** Eliminar el servicio anterior y lo que quede sin uso.
   - Commit: `refactor(tickets): retirar el servicio anterior`
   - Terminado cuando: el módulo sale de la lista de excepciones de la prueba de arquitectura.
-- [ ] **Paso 10.6.** Impedir que dos ediciones simultáneas se pisen.
+- [x] **Paso 10.6.** Impedir que dos ediciones simultáneas se pisen.
   - Commit: `fix(tickets): proteger cambios de estado simultáneos`
   - Terminado cuando: un cambio basado en un estado ya modificado devuelve 409.
 
