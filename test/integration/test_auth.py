@@ -9,13 +9,13 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.database import get_async_db
-from app.core.security import create_jwt_token
 from app.modules.auth.infrastructure.persistence.models.refresh_token_model import (
     RefreshToken,
 )
 from app.modules.auth.infrastructure.persistence.repositories.sqlalchemy_refresh_token_repository import (
     SQLAlchemyRefreshTokenRepository,
 )
+from app.modules.auth.infrastructure.services.jwt_token_service import create_jwt_token
 
 
 @event.listens_for(RefreshToken, "load")
@@ -123,7 +123,8 @@ async def test_session_survives_renewals_within_the_same_second(
             return now
 
     monkeypatch.setattr(
-        "app.modules.auth.infrastructure.security.tokens.datetime", FrozenDatetime
+        "app.modules.auth.infrastructure.services.jwt_token_service.datetime",
+        FrozenDatetime,
     )
     response = await client.post(
         "/api/v1/auth/login",

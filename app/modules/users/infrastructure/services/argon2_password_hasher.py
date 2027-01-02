@@ -21,14 +21,3 @@ class Argon2PasswordHasher(PasswordHasher):
             return self._hasher.verify(hashed_password or _DECOY_HASH, password)
         except (VerifyMismatchError, VerificationError, InvalidHashError):
             return False
-
-
-_default_hasher = Argon2PasswordHasher()
-
-
-def hash_password(password: str) -> str:
-    return _default_hasher.hash(password)
-
-
-def verify_password(password: str, hashed_password: str) -> bool:
-    return _default_hasher.verify(password, hashed_password)

@@ -267,7 +267,7 @@ La estructura es intencionalmente pequeña: no conviene crear un paquete por arc
 | `error_handlers.py` | `core/http/errors.py` o `presentation/http/errors.py`. | Es el borde de conversión a respuestas HTTP, no la capa de dominio. |
 | `exceptions.py` | Mantener solo errores técnicos compartidos en core. Errores de aplicación/dominio deben definirse junto al módulo que los origina. | Evita que un paquete global se convierta en catálogo de excepciones del negocio. |
 | `rate_limit.py` | Se queda en core o pasa a `presentation/http/rate_limit.py`. | Es una política transversal HTTP con backend intercambiable, no lógica CRM. |
-| `security.py` | JWT is implemented in `modules/auth/infrastructure/security/tokens.py`; Argon2 hashing is in `modules/users/infrastructure/services/`. `core/security.py` remains a compatibility facade. | Each owning module manages its identity security. |
+| `security.py` | Hecho: los JWT están en `modules/auth/infrastructure/services/jwt_token_service.py` y Argon2 en `modules/users/infrastructure/services/`. | Cada módulo gestiona su parte de la seguridad de identidad. |
 | `persistence_errors.py` | Hecho: `shared/crm/infrastructure/persistence/integrity_errors.py`. | Traduce errores del motor SQL; la capa de aplicación no debería depender de SQLAlchemy ni de códigos SQLSTATE. |
 | `datetime_utils.py` | Mover a appointments si solo normaliza fechas de citas; conservar una utilidad neutral compartida si tiene varios consumidores. | El criterio es uso real y semántica, no el tipo técnico `datetime`. |
 
@@ -294,7 +294,7 @@ flowchart LR
 
 1. Hacer inventario de importadores y fijar contratos actuales (status codes, mensajes públicos y formato de respuesta).
 2. Mover logging/middleware y handler a subpaquetes mediante módulos puente o reexports temporales; actualizar imports sin modificar comportamiento.
-3. Identity security is now split: JWT lives in `auth` and password hashing in `users`; remove the `core/security.py` facade after old imports are gone.
+3. Hecho: separar la seguridad de identidad (JWT en `auth`, contraseñas en `users`) y retirar la fachada `core/security.py`.
 4. Desacoplar errores de persistencia: repositorios/adaptadores convierten errores SQLAlchemy a errores propios; presentación mapea errores de aplicación a HTTP.
 5. Mover `datetime_utils.py` según uso y borrar utilidades duplicadas después de verificar todos los importadores.
 6. Añadir una regla de revisión/lint de dependencias: `core` no importa `modules`, y `domain/application` no importan FastAPI ni SQLAlchemy.

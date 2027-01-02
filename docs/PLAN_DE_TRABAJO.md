@@ -387,7 +387,7 @@ Los módulos siguen el orden de sus dependencias, del más simple al más comple
 - [x] **Paso 12.5.** Guardar el login en una sola transacción (refresh ya lo hace desde 2.3).
   - Commit: `fix(auth): guardar la sesión en una sola transacción`
   - Terminado cuando: un fallo intermedio no deja datos a medias.
-- [ ] **Paso 12.6.** Retirar `app/core/security.py` y lo que quede sin uso.
+- [x] **Paso 12.6.** Retirar `app/core/security.py` y lo que quede sin uso.
   - Commit: `refactor(auth): retirar la fachada de seguridad`
   - Terminado cuando: nadie importa `app/core/security.py`.
 

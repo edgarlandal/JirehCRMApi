@@ -1,6 +1,6 @@
 # Estado actual del proyecto
 
-Actualizado el 1 de enero de 2027, tras el paso 12.7 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
+Actualizado el 1 de enero de 2027, tras el paso 12.6 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
 
 ## Resumen
 
@@ -29,10 +29,10 @@ Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 | --- | --- |
 | `test/integration` | 233 pasan y 16 se omiten: requieren PostgreSQL |
 | `test/unit` y `test/test_logging.py` | 135 pasan |
-| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 249 pruebas de integración pasan tras el paso 12.7 |
+| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 249 pruebas de integración pasan tras el paso 12.6 |
 | `scripts/security_probes.py` | 7 pasan, 7 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
-| Límites entre capas | 5 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
+| Límites entre capas | 3 imports pendientes de corregir, en `test/unit/architecture_exceptions.txt` |
 | OpenAPI generado frente a `docs/openapi.json` | Idénticos |
 
 La suite usa SQLite en memoria; `verify_crm_migration.py` repite las pruebas de integración en una base PostgreSQL desechable. No se comprobó qué revisión tiene la base de la aplicación ni se probó la imagen Docker.
@@ -62,9 +62,8 @@ Ninguno reproducido pendiente.
 
 ## Deuda de la migración
 
-- **Fachada usada por pruebas y scripts:** `app/core/security.py`; se retira en el paso 12.6.
 - **`shared/crm`:** los schemas y filtros comunes siguen en `application/` (paso 12.8).
 
 ## Siguientes pasos sugeridos
 
-El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 12 está en curso: `auth` ya sigue el estándar y faltan los pasos 12.6 y 12.8. A petición del front, los siete PATCH aceptan `expected_updated_at`, solo el autor o un `ADMIN` edita un comentario y las citas se ordenan por inicio.
+El orden de trabajo está en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md). La etapa 12 está en curso: `auth` ya sigue el estándar y falta el paso 12.8. A petición del front, los siete PATCH aceptan `expected_updated_at`, solo el autor o un `ADMIN` edita un comentario y las citas se ordenan por inicio.

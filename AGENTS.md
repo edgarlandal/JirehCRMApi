@@ -165,7 +165,6 @@ Por norma, cada mutación de un repositorio hace su propio `commit`, así que do
 - **Módulo o caso de uso nuevo:** cumple estas reglas por completo.
 - **Cambio pequeño en un módulo existente:** respeta su estructura actual y no añadas violaciones nuevas.
 - **Migrar un módulo:** es una tarea aparte, sin cambios de comportamiento mezclados.
-- **Fachada `app/core/security.py`:** no recibe funciones ni consumidores nuevos.
 
 ## Diseño del código
 
