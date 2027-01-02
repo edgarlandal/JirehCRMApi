@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 from dataclasses import asdict
+from datetime import timedelta
 from typing import Any, ClassVar, Protocol
 from uuid import UUID
 
@@ -10,9 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.customers.infrastructure.persistence.models.customer import Customer
 from app.shared.crm.application.queries import CRMFilters
 from app.shared.crm.domain.exceptions import CRMRecordModified
+from app.shared.crm.domain.policies.unmodified import ensure_unmodified
 from app.shared.crm.infrastructure.persistence.integrity_errors import (
     integrity_conflict,
 )
+from app.shared.crm.infrastructure.persistence.models.crm_base import utcnow
 from app.shared.crm.infrastructure.persistence.repositories.base_repository import (
     BaseRepository,
 )
@@ -93,11 +96,11 @@ class CRMRepository[Record](BaseRepository[Record]):
         record = result.scalar_one_or_none()
         if record is None:
             return None
-        if any(
-            getattr(record, name) != value for name, value in (expected or {}).items()
-        ):
+        try:
+            ensure_unmodified(record, expected)
+        except CRMRecordModified:
             await self.db.rollback()
-            raise CRMRecordModified("Record was modified")
+            raise
         return record
 
     async def get_all(
@@ -160,4 +163,10 @@ class CRMRepository[Record](BaseRepository[Record]):
     async def update(self, record: Record, values: Mapping[str, Any]) -> Record:
         for name, value in values.items():
             setattr(record, name, value)
+        if self.db.is_modified(record):
+            # Dos ediciones en el mismo instante no pueden compartir versión.
+            now = utcnow()
+            if record.updated_at == now:
+                now += timedelta(microseconds=1)
+            record.updated_at = now
         return await self.save(record)

@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from uuid import UUID
 
 from app.modules.catalog.application.dto.service import ServiceChanges
@@ -13,10 +14,14 @@ class UpdateServiceUseCase:
         self.services = services
 
     async def execute(
-        self, service_id: UUID, changes: ServiceChanges, actor: User
+        self,
+        service_id: UUID,
+        changes: ServiceChanges,
+        actor: User,
+        expected: Mapping[str, object] | None = None,
     ) -> Service:
         require_administrator(actor)
-        service = await self.services.update(service_id, changes)
+        service = await self.services.update(service_id, changes, expected=expected)
         if service is None:
             raise ServiceNotFound("Resource not found")
         return service

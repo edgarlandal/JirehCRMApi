@@ -25,8 +25,15 @@ class ServiceRepository(Protocol):
     async def create(self, service: Service, /) -> Service: ...
 
     async def update(
-        self, service_id: UUID, changes: Mapping[str, object], /
-    ) -> Service | None: ...
+        self,
+        service_id: UUID,
+        changes: Mapping[str, object],
+        /,
+        *,
+        expected: Mapping[str, object] | None = None,
+    ) -> Service | None:
+        """Rechaza el cambio si algún valor guardado ya no es el de ``expected``."""
+        ...
 
     async def get_by_id(self, service_id: UUID, /) -> Service | None: ...
 

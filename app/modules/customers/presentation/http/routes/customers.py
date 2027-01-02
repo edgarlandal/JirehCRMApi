@@ -84,7 +84,7 @@ async def update_customer(
     relations: Relations,
 ):
     return await UpdateCustomerUseCase(customers, relations).execute(
-        customer_id, CustomerChanges(**data.model_dump(exclude_unset=True)), actor
+        customer_id, CustomerChanges(**data.changes()), actor, data.expected()
     )
 
 

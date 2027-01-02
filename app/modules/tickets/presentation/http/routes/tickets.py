@@ -72,5 +72,5 @@ async def update_ticket(
     relations: Relations,
 ):
     return await UpdateTicketUseCase(tickets, relations).execute(
-        ticket_id, TicketChanges(**data.model_dump(exclude_unset=True)), actor
+        ticket_id, TicketChanges(**data.changes()), actor, data.expected()
     )

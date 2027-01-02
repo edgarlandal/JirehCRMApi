@@ -80,7 +80,7 @@ async def update_contact(
     contacts: Contacts,
 ):
     return await UpdateContactUseCase(contacts).execute(
-        contact_id, ContactChanges(**data.model_dump(exclude_unset=True)), actor
+        contact_id, ContactChanges(**data.changes()), actor, data.expected()
     )
 
 

@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from uuid import UUID
 
 from app.modules.contacts.application.dto.contact import ContactChanges
@@ -15,10 +16,14 @@ class UpdateContactUseCase:
         self.contacts = contacts
 
     async def execute(
-        self, contact_id: UUID, changes: ContactChanges, actor: User
+        self,
+        contact_id: UUID,
+        changes: ContactChanges,
+        actor: User,
+        expected: Mapping[str, object] | None = None,
     ) -> Contact:
         contact = await self.contacts.update(
-            contact_id, changes, owner_id=customer_owner_scope(actor)
+            contact_id, changes, owner_id=customer_owner_scope(actor), expected=expected
         )
         if contact is None:
             raise ContactNotFound("Resource not found")

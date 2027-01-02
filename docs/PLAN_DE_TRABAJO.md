@@ -31,8 +31,8 @@ En `ticket_comments`, además, los schemas HTTP solo reexportan los DTO y una cl
 | Límite de peticiones | Cumple | General y por ruta; solo confía en el proxy configurado |
 | Validación de usuarios | Cumple | Longitudes limitadas; rechaza campos desconocidos |
 | Atomicidad | Parcial | El login guarda en varios commits separados |
-| Concurrencia | Parcial | El estado de un ticket está protegido; dos ediciones simultáneas del mismo campo en otros casos aún pueden pisarse |
-| Registro de operaciones sensibles | Parcial | Registran administración, reasignación y archivado de clientes; falta la reasignación de citas y tickets |
+| Concurrencia | Cumple | El estado de un ticket está siempre protegido; las demás ediciones, cuando el cliente envía `expected_updated_at` |
+| Registro de operaciones sensibles | Cumple | Administración, archivado de clientes y reasignación de clientes, citas y tickets |
 | Pruebas | Parcial | Suite en verde desde la etapa 1; integración verificada también en PostgreSQL |
 
 ## Forma de trabajo
@@ -81,7 +81,7 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 | 7 | Contactos | 5 |
 | 8 | Interacciones | 5 |
 | 9 | Citas | 5 |
-| 10 | Tickets | 6 |
+| 10 | Tickets | 7 |
 | 11 | Comentarios de tickets | 5 |
 | 12 | Autenticación | 6 |
 | 13 | Producción (**aplazada**) | 7 |
@@ -341,6 +341,9 @@ Los módulos siguen el orden de sus dependencias, del más simple al más comple
 - [x] **Paso 10.6.** Impedir que dos ediciones simultáneas se pisen.
   - Commit: `fix(tickets): proteger cambios de estado simultáneos`
   - Terminado cuando: un cambio basado en un estado ya modificado devuelve 409.
+- [x] **Paso 10.7.** Registrar quién reasigna una cita o un ticket y sobre qué registro.
+  - Commit: `feat(crm): registrar reasignaciones de citas y tickets`
+  - Terminado cuando: el log contiene actor, registro y responsables, sin datos personales.
 
 **Prueba de cierre:** recorrido abierto → resuelto → cerrado → reabierto; rechaza abierto → cerrado.
 
@@ -459,6 +462,7 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 - **Nombres relacionados:** contactos, interacciones, citas y tickets incluyen campos `*_name` junto a cada identificador; los clientes, `assigned_to_name`, y los comentarios, `author_name`. Son solo de lectura: enviarlos en un alta o edición devuelve 422.
 - **Fechas:** siempre con zona horaria, por ejemplo `2027-01-15T10:00:00Z`.
 - **Edición parcial:** enviar solo lo que cambia. `null` borra un campo opcional y se rechaza en uno obligatorio.
+- **Ediciones simultáneas:** reenviar en `expected_updated_at` el texto exacto de `updated_at`, sin convertirlo con `Date`. Un 409 `Record was modified` indica que hay que recargar el registro. Detalle en [CRM.md](CRM.md#ediciones-simultáneas).
 - **Ticket:** mostrar solo los estados siguientes permitidos, según [CRM.md](CRM.md#estados-de-tickets).
 - **404:** también significa «sin acceso».
 

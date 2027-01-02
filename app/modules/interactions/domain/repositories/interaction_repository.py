@@ -37,7 +37,10 @@ class InteractionRepository(Protocol):
         /,
         *,
         owner_id: UUID | None = None,
-    ) -> Interaction | None: ...
+        expected: Mapping[str, object] | None = None,
+    ) -> Interaction | None:
+        """Rechaza el cambio si algún valor guardado ya no es el de ``expected``."""
+        ...
 
     async def get_by_id(
         self, interaction_id: UUID, /, *, owner_id: UUID | None = None

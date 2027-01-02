@@ -13,6 +13,10 @@ from app.core.security import create_access_token
 from app.main import create_app
 from app.modules.tickets.infrastructure.persistence.models.ticket import Ticket
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
+from app.shared.crm.infrastructure.persistence.models import crm_base
+from app.shared.crm.infrastructure.persistence.repositories.crm_repository import (
+    CRMRepository,
+)
 
 RESOURCES = (
     "customers",
@@ -25,8 +29,39 @@ RESOURCES = (
 )
 
 
+# Una edición válida de cada recurso.
+PATCHES = {
+    "customers": {"name": "Updated"},
+    "contacts": {"email": None, "is_active": False},
+    "services": {"is_active": False},
+    "interactions": {"summary": "Updated"},
+    "appointments": {"meeting_url": None},
+    "tickets": {"priority": "HIGH"},
+    "ticket-comments": {"is_internal": False},
+}
+MODIFIED = {"detail": "Record was modified"}
+
+
 def auth(token):
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def postgres_only(engine_test):
+    if engine_test.dialect.name != "postgresql":
+        pytest.skip("Requiere PostgreSQL; lo ejecuta verify_crm_migration")
+
+
+@pytest.fixture
+def independent_sessions(postgres_only, client, engine_test, monkeypatch):
+    """Cada petición usa su propia conexión, como en producción."""
+
+    async def independent_session():
+        async with async_sessionmaker(engine_test, expire_on_commit=False)() as session:
+            yield session
+
+    overrides = client._transport.app.dependency_overrides
+    monkeypatch.setitem(overrides, get_async_db, independent_session)
 
 
 @pytest_asyncio.fixture
@@ -96,18 +131,7 @@ async def api_crm(client, user_token, admin_token, test_user):
     )
 
 
-@pytest.mark.parametrize(
-    "resource,patch",
-    [
-        ("customers", {"name": "Updated"}),
-        ("contacts", {"email": None, "is_active": False}),
-        ("services", {"is_active": False}),
-        ("interactions", {"summary": "Updated"}),
-        ("appointments", {"meeting_url": None}),
-        ("tickets", {"priority": "HIGH"}),
-        ("ticket-comments", {"is_internal": False}),
-    ],
-)
+@pytest.mark.parametrize("resource,patch", PATCHES.items())
 async def test_crm_http_create_read_list_patch(
     client, api_crm, user_token, admin_token, test_user, resource, patch
 ):
@@ -866,19 +890,10 @@ async def test_ticket_status_changed_after_reading_is_not_overwritten(
 
 @pytest.mark.parametrize("role_token", ["user_token", "admin_token"])
 async def test_only_one_simultaneous_ticket_status_change_succeeds(
-    client, api_crm, engine_test, monkeypatch, request, role_token
+    client, api_crm, independent_sessions, monkeypatch, request, role_token
 ):
-    if engine_test.dialect.name != "postgresql":
-        pytest.skip("Requiere bloqueos de fila; lo ejecuta verify_crm_migration")
     headers = auth(request.getfixturevalue(role_token))
     path = f"/api/v1/tickets/{api_crm['tickets']['id']}"
-
-    async def independent_session():
-        async with async_sessionmaker(engine_test, expire_on_commit=False)() as session:
-            yield session
-
-    overrides = client._transport.app.dependency_overrides
-    monkeypatch.setitem(overrides, get_async_db, independent_session)
     both_read = asyncio.Barrier(2)
     validate_links = CRMRelations.validate_links
 
@@ -902,6 +917,158 @@ async def test_only_one_simultaneous_ticket_status_change_succeeds(
         if response.status_code == 200
     )
     assert (await client.get(path, headers=headers)).json()["status"] == winner
+
+
+@pytest.mark.parametrize("resource,patch", PATCHES.items())
+async def test_stale_edit_is_rejected_without_writing(
+    client, api_crm, admin_token, resource, patch
+):
+    headers = auth(admin_token)
+    path = f"/api/v1/{resource}/{api_crm[resource]['id']}"
+    stale = {"expected_updated_at": "2020-01-01T00:00:00Z"}
+    for payload in ({**patch, **stale}, stale):
+        response = await client.patch(path, headers=headers, json=payload)
+        assert response.status_code == 409, response.text
+        assert response.json() == MODIFIED
+    assert (await client.get(path, headers=headers)).json() == api_crm[resource]
+
+
+@pytest.mark.parametrize("resource,patch", PATCHES.items())
+async def test_returned_updated_at_can_be_sent_back_once(
+    postgres_only, client, api_crm, admin_token, resource, patch
+):
+    headers = auth(admin_token)
+    record = api_crm[resource]
+    path = f"/api/v1/{resource}/{record['id']}"
+    version = {"expected_updated_at": record["updated_at"]}
+
+    unchanged = await client.patch(path, headers=headers, json=version)
+    assert (unchanged.status_code, unchanged.json()) == (200, record)
+
+    edited = await client.patch(path, headers=headers, json={**patch, **version})
+    assert edited.status_code == 200, edited.text
+    assert edited.json()["updated_at"] != record["updated_at"]
+
+    repeated = await client.patch(path, headers=headers, json={**patch, **version})
+    assert (repeated.status_code, repeated.json()) == (409, MODIFIED)
+    assert (await client.get(path, headers=headers)).json() == edited.json()
+
+
+async def test_one_microsecond_is_enough_to_detect_an_edit(
+    postgres_only, client, api_crm, user_token, monkeypatch
+):
+    """El reloj detenido imita dos ediciones en el mismo microsegundo."""
+    headers = auth(user_token)
+    path = f"/api/v1/customers/{api_crm['customers']['id']}"
+    now = datetime.now(UTC)
+
+    class StoppedClock:
+        @staticmethod
+        def now(_):
+            return now
+
+    monkeypatch.setattr(crm_base, "datetime", StoppedClock)
+    first = await client.patch(path, headers=headers, json={"name": "First"})
+    second = await client.patch(path, headers=headers, json={"name": "Second"})
+    versions = [response.json()["updated_at"] for response in (first, second)]
+    elapsed = datetime.fromisoformat(versions[1]) - datetime.fromisoformat(versions[0])
+    assert elapsed == timedelta(microseconds=1)
+
+    for version, status in zip(versions, (409, 200)):
+        response = await client.patch(
+            path,
+            headers=headers,
+            json={"name": "Third", "expected_updated_at": version},
+        )
+        assert response.status_code == status
+
+
+@pytest.mark.parametrize("value", [None, "2027-01-01T10:00:00.123456", "ayer"])
+@pytest.mark.parametrize("resource", RESOURCES)
+async def test_expected_updated_at_requires_a_date_with_timezone(
+    client, api_crm, admin_token, resource, value
+):
+    response = await client.patch(
+        f"/api/v1/{resource}/{api_crm[resource]['id']}",
+        headers=auth(admin_token),
+        json={"expected_updated_at": value},
+    )
+    assert response.status_code == 422
+    assert "extra_forbidden" not in response.text
+    assert "Extra inputs" not in response.text
+
+
+@pytest.mark.parametrize(
+    "resource,patch,status",
+    [
+        ("tickets", {"status": "CLOSED"}, 409),
+        ("appointments", {"ends_at": "2020-01-01T00:00:00Z"}, 409),
+        ("interactions", {"contact_id": str(uuid4())}, 409),
+        ("customers", {"assigned_to_id": None}, 403),
+        ("services", {"name": "Updated"}, 403),
+    ],
+)
+async def test_stale_edit_is_reported_after_permissions_and_before_business_rules(
+    client, api_crm, user_token, resource, patch, status
+):
+    response = await client.patch(
+        f"/api/v1/{resource}/{api_crm[resource]['id']}",
+        headers=auth(user_token),
+        json={**patch, "expected_updated_at": "2020-01-01T00:00:00Z"},
+    )
+    assert response.status_code == status
+    assert (response.json() == MODIFIED) is (status == 409)
+
+
+@pytest.mark.parametrize("resource", [name for name in RESOURCES if name != "services"])
+async def test_stale_edit_does_not_reveal_inaccessible_records(
+    client, api_crm, admin_token, admin_user, user_token, resource
+):
+    response = await client.patch(
+        f"/api/v1/customers/{api_crm['customers']['id']}",
+        headers=auth(admin_token),
+        json={"assigned_to_id": str(admin_user.id)},
+    )
+    assert response.status_code == 200
+    response = await client.patch(
+        f"/api/v1/{resource}/{api_crm[resource]['id']}",
+        headers=auth(user_token),
+        json={"expected_updated_at": "2020-01-01T00:00:00Z"},
+    )
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("resource", ["customers", "ticket-comments"])
+@pytest.mark.parametrize("role_token", ["user_token", "admin_token"])
+async def test_only_one_simultaneous_edit_of_the_same_version_succeeds(
+    client, api_crm, independent_sessions, monkeypatch, request, role_token, resource
+):
+    headers = auth(request.getfixturevalue(role_token))
+    record = api_crm[resource]
+    path = f"/api/v1/{resource}/{record['id']}"
+    field = "name" if resource == "customers" else "body"
+    both_ready = asyncio.Barrier(2)
+    get_for_update = CRMRepository.get_for_update
+
+    async def lock_together(self, *args, **kwargs):
+        await both_ready.wait()
+        return await get_for_update(self, *args, **kwargs)
+
+    monkeypatch.setattr(CRMRepository, "get_for_update", lock_together)
+    responses = await asyncio.gather(
+        *(
+            client.patch(
+                path,
+                headers=headers,
+                json={field: value, "expected_updated_at": record["updated_at"]},
+            )
+            for value in ("Ana", "Luis")
+        )
+    )
+    winner, loser = sorted(responses, key=lambda response: response.status_code)
+    assert (winner.status_code, loser.status_code) == (200, 409)
+    assert loser.json() == MODIFIED
+    assert (await client.get(path, headers=headers)).json() == winner.json()
 
 
 async def test_customer_partial_update_and_filters(
@@ -1008,6 +1175,49 @@ async def test_customer_reassignment_and_archive_are_logged_without_personal_dat
             "assigned_to_id": str(admin_user.id),
         },
         {"event": "crm.customer_archived", **common},
+    ]
+
+
+@pytest.mark.parametrize("resource", ["appointment", "ticket"])
+async def test_reassignments_are_logged_only_when_the_assignee_changes(
+    client, api_crm, user_token, test_user, admin_user, resource
+):
+    record = api_crm[f"{resource}s"]
+    previous = record["assigned_to_id"]
+    events = []
+    sink = logger.add(lambda message: events.append(message.record["extra"]))
+    try:
+        for payload in (
+            {"assigned_to_id": str(admin_user.id), "description": "Privado"},
+            {"assigned_to_id": str(admin_user.id)},
+            {"description": "Otro dato privado"},
+        ):
+            response = await client.patch(
+                f"/api/v1/{resource}s/{record['id']}",
+                headers=auth(user_token),
+                json=payload,
+            )
+            assert response.status_code == 200
+    finally:
+        logger.remove(sink)
+
+    logged = [
+        {
+            key: value
+            for key, value in extra.items()
+            if key not in {"correlation_id", "serialized"}
+        }
+        for extra in events
+        if str(extra.get("event", "")).startswith("crm.")
+    ]
+    assert logged == [
+        {
+            "event": f"crm.{resource}_reassigned",
+            "actor_id": str(test_user.id),
+            f"{resource}_id": record["id"],
+            "previous_assigned_to_id": previous,
+            "assigned_to_id": str(admin_user.id),
+        }
     ]
 
 

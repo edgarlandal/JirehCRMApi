@@ -70,7 +70,7 @@ async def update_service(
     services: Services,
 ):
     return await UpdateServiceUseCase(services).execute(
-        service_id, ServiceChanges(**data.model_dump(exclude_unset=True)), actor
+        service_id, ServiceChanges(**data.changes()), actor, data.expected()
     )
 
 
