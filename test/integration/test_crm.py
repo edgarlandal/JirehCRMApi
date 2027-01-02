@@ -148,14 +148,17 @@ from app.modules.ticket_comments.presentation.http.schemas.ticket_comment import
     TicketCommentFilters,
     TicketCommentUpdate,
 )
-from app.modules.tickets.application.use_cases.ticket import (
-    TICKET_TRANSITIONS,
-    TicketService,
-)
+from app.modules.tickets.application.dto.ticket import CreateTicket, TicketChanges
+from app.modules.tickets.application.use_cases.create_ticket import CreateTicketUseCase
+from app.modules.tickets.application.use_cases.get_ticket import GetTicketUseCase
+from app.modules.tickets.application.use_cases.list_tickets import ListTicketsUseCase
+from app.modules.tickets.application.use_cases.update_ticket import UpdateTicketUseCase
 from app.modules.tickets.domain.enums import TicketStatus
+from app.modules.tickets.domain.policies.transitions import TICKET_TRANSITIONS
+from app.modules.tickets.domain.repositories.ticket_repository import TicketCriteria
 from app.modules.tickets.infrastructure.persistence.models.ticket import Ticket
-from app.modules.tickets.infrastructure.persistence.repositories.ticket import (
-    TicketRepository,
+from app.modules.tickets.infrastructure.persistence.repositories.sqlalchemy_ticket_repository import (
+    SQLAlchemyTicketRepository,
 )
 from app.modules.tickets.presentation.http.schemas.ticket import (
     TicketCreate,
@@ -292,6 +295,33 @@ class AppointmentOperations:
         return SimpleNamespace(items=items, total=total)
 
 
+class TicketOperations:
+    """Ofrece los casos de uso con la forma de los servicios aún sin migrar."""
+
+    def __init__(self, repo, relations):
+        self.repo = repo
+        self.relations = relations
+
+    async def create(self, data, actor):
+        return await CreateTicketUseCase(self.repo, self.relations).execute(
+            CreateTicket(**data.model_dump()), actor
+        )
+
+    async def update(self, record_id, data, actor):
+        return await UpdateTicketUseCase(self.repo, self.relations).execute(
+            record_id, TicketChanges(**data.model_dump(exclude_unset=True)), actor
+        )
+
+    async def get_by_id(self, record_id, actor):
+        return await GetTicketUseCase(self.repo).execute(record_id, actor)
+
+    async def get_all(self, filters, actor):
+        items, total = await ListTicketsUseCase(self.repo).execute(
+            TicketCriteria(**filters.model_dump()), actor
+        )
+        return SimpleNamespace(items=items, total=total)
+
+
 @pytest_asyncio.fixture
 async def crm(db_session, test_user, admin_user):
     relations = CRMRelations(
@@ -300,7 +330,7 @@ async def crm(db_session, test_user, admin_user):
         users=SQLAlchemyUserRepository(db_session),
         catalog=SQLAlchemyServiceRepository(db_session),
     )
-    tickets = TicketService(TicketRepository(db_session), relations)
+    tickets = SQLAlchemyTicketRepository(db_session)
     services = SimpleNamespace(
         customer=CustomerOperations(
             SQLAlchemyCustomerRepository(db_session), relations
@@ -312,8 +342,10 @@ async def crm(db_session, test_user, admin_user):
         appointment=AppointmentOperations(
             SQLAlchemyAppointmentRepository(db_session), relations
         ),
-        ticket=tickets,
-        comment=TicketCommentService(TicketCommentRepository(db_session), tickets),
+        ticket=TicketOperations(tickets, relations),
+        comment=TicketCommentService(
+            TicketCommentRepository(db_session), GetTicketUseCase(tickets)
+        ),
     )
     customer = await services.customer.create(
         CustomerCreate(name="ACME", customer_type="COMPANY"), test_user
@@ -608,7 +640,7 @@ async def test_appointment_partial_interval_and_database_constraint(
 @pytest.mark.parametrize("source", list(TicketStatus))
 @pytest.mark.parametrize("target", list(TicketStatus))
 async def test_ticket_transition_matrix(crm, test_user, db_session, source, target):
-    ticket = crm.ticket
+    ticket = await db_session.get(Ticket, crm.ticket.id)
     ticket.status = source
     now = datetime.now(UTC)
     ticket.resolved_at = (
@@ -700,9 +732,12 @@ async def test_archive_preserves_history_and_blocks_new_resources(crm, test_user
 async def test_hard_delete_referenced_records_is_restricted(crm, db_session, resource):
     record = getattr(crm, resource)
     record_id = record.id
-    model = {"customer": Customer, "contact": Contact, "service": Service}.get(
-        resource, type(record)
-    )
+    model = {
+        "customer": Customer,
+        "contact": Contact,
+        "service": Service,
+        "ticket": Ticket,
+    }[resource]
     with pytest.raises(IntegrityError):
         await db_session.execute(delete(model).where(model.id == record_id))
         await db_session.commit()

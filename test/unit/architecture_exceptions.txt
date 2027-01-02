@@ -8,9 +8,6 @@ app/modules/auth/application/use_cases/authenticate.py -> app.modules.auth.infra
 app/modules/auth/application/use_cases/authenticate.py -> fastapi
 app/modules/auth/infrastructure/security/tokens.py -> fastapi
 app/modules/ticket_comments/application/use_cases/ticket_comment.py -> app.modules.ticket_comments.infrastructure.persistence.models.ticket_comment
-app/modules/tickets/application/dto/ticket.py -> pydantic
-app/modules/tickets/application/use_cases/ticket.py -> app.modules.tickets.infrastructure.persistence.models.ticket
-app/modules/tickets/application/use_cases/ticket.py -> app.shared.crm.infrastructure.persistence.models.crm_base
 app/shared/crm/application/dto/crm_base.py -> pydantic
 app/shared/crm/application/queries.py -> app.schemas.pagination
 app/shared/crm/application/queries.py -> pydantic

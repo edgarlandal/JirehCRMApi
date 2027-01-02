@@ -12,8 +12,8 @@ from app.modules.customers.application.use_cases.create_customer import (
     CreateCustomerUseCase,
 )
 from app.modules.customers.domain.enums import CustomerType
-from app.modules.tickets.application.use_cases.ticket import TicketService
-from app.modules.tickets.presentation.http.schemas.ticket import TicketCreate
+from app.modules.tickets.application.dto.ticket import CreateTicket
+from app.modules.tickets.application.use_cases.create_ticket import CreateTicketUseCase
 from app.modules.users.domain.entities.user import User
 from app.modules.users.domain.enums import UserRole
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
@@ -69,12 +69,12 @@ async def test_inaccessible_customer_prevents_ticket_write():
     actor = employee()
     repo = SimpleNamespace(create=AsyncMock())
     relations = relations_with_readers(user=actor)
-    service = TicketService(repo, relations)
+    use_case = CreateTicketUseCase(repo, relations)
     customer_id = uuid4()
 
     with pytest.raises(CRMRecordNotFound):
-        await service.create(
-            TicketCreate(
+        await use_case.execute(
+            CreateTicket(
                 customer_id=customer_id, subject="Support", description="Offline"
             ),
             actor,

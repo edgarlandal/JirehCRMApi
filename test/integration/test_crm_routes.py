@@ -769,6 +769,58 @@ async def test_appointment_is_moved_filtered_and_keeps_a_valid_interval(
         assert response.json()["items"] == expected
 
 
+async def test_ticket_defaults_partial_update_and_filters(
+    client, api_crm, user_token, test_user
+):
+    headers = auth(user_token)
+    linked = api_crm["tickets"]
+    response = await client.post(
+        "/api/v1/tickets",
+        headers=headers,
+        json={
+            "customer_id": linked["customer_id"],
+            "subject": "Red 100%",
+            "description": "Lenta",
+        },
+    )
+    assert response.status_code == 201
+    created = response.json()
+    assert (created["status"], created["priority"]) == ("OPEN", "NORMAL")
+    assert created["resolved_at"] is created["closed_at"] is None
+
+    patch = {"priority": "URGENT", "assigned_to_id": str(test_user.id)}
+    response = await client.patch(
+        f"/api/v1/tickets/{created['id']}",
+        headers=headers,
+        json={**patch, "status": "RESOLVED"},
+    )
+    assert response.status_code == 200
+    plain = response.json()
+    assert plain["resolved_at"] is not None
+    assert plain == {
+        **created,
+        **patch,
+        "status": "RESOLVED",
+        "assigned_to_name": "Test User",
+        "resolved_at": plain["resolved_at"],
+        "updated_at": plain["updated_at"],
+    }
+
+    for query, expected in (
+        ({}, [plain, linked]),
+        ({"limit": 1, "offset": 1}, [linked]),
+        ({"search": "100%"}, [plain]),
+        ({"status": "RESOLVED"}, [plain]),
+        ({"priority": "NORMAL"}, [linked]),
+        ({"assigned_to_id": str(test_user.id)}, [plain]),
+        ({"contact_id": linked["contact_id"]}, [linked]),
+        ({"service_id": linked["service_id"]}, [linked]),
+        ({"created_until": "2020-01-01T00:00:00Z"}, []),
+    ):
+        response = await client.get("/api/v1/tickets", params=query, headers=headers)
+        assert response.json()["items"] == expected
+
+
 async def test_customer_partial_update_and_filters(
     client, admin_token, user_token, test_user, admin_user
 ):
