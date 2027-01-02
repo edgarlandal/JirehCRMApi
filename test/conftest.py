@@ -23,10 +23,15 @@ for key, value in {
     os.environ[key] = value
 
 from app.core.database import Base, get_async_db
-from app.core.security import create_access_token, hash_password
 from app.main import create_app
+from app.modules.auth.infrastructure.services.jwt_token_service import (
+    create_access_token,
+)
 from app.modules.users.domain.enums import UserRole
 from app.modules.users.infrastructure.persistence.models.user_model import User
+from app.modules.users.infrastructure.services.argon2_password_hasher import (
+    Argon2PasswordHasher,
+)
 
 
 @pytest_asyncio.fixture
@@ -96,7 +101,7 @@ async def client(db_session) -> AsyncGenerator[AsyncClient, None]:
 async def test_user(db_session):
     user = User(
         email="test@example.com",
-        hashed_password=hash_password("Password123!"),
+        hashed_password=Argon2PasswordHasher().hash("Password123!"),
         firstname="Test",
         lastname="User",
         role=UserRole.USER,
@@ -112,7 +117,7 @@ async def test_user(db_session):
 async def admin_user(db_session):
     user = User(
         email="admin@example.com",
-        hashed_password=hash_password("AdminPassword123!"),
+        hashed_password=Argon2PasswordHasher().hash("AdminPassword123!"),
         firstname="Admin",
         lastname="User",
         role=UserRole.ADMIN,

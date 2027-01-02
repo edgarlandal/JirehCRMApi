@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 import jwt
 import pytest
-from fastapi import HTTPException
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "test"))
 import conftest  # noqa: F401 - isolates the environment before app imports.
@@ -15,20 +14,23 @@ import conftest  # noqa: F401 - isolates the environment before app imports.
 pytest_plugins = ["conftest"]
 
 from app.core.config import settings
-from app.core.security import (
+from app.modules.auth.domain.exceptions import InvalidToken
+from app.modules.auth.infrastructure.services.jwt_token_service import (
     create_refresh_token,
     decode_acces_token,
-    hash_password,
-    verify_password,
+)
+from app.modules.users.infrastructure.services.argon2_password_hasher import (
+    Argon2PasswordHasher,
 )
 from app.modules.users.presentation.http.schemas.user import UserProfileUpdate
 
 
 def test_argon2id_hash_and_wrong_password():
-    encoded = hash_password("AuditPassword123!")
+    hasher = Argon2PasswordHasher()
+    encoded = hasher.hash("AuditPassword123!")
     assert encoded.startswith("$argon2id$")
-    assert verify_password("AuditPassword123!", encoded)
-    assert not verify_password("wrong", encoded)
+    assert hasher.verify("AuditPassword123!", encoded)
+    assert not hasher.verify("wrong", encoded)
 
 
 def test_wrong_signature_rejected():
@@ -37,9 +39,8 @@ def test_wrong_signature_rejected():
         "different-audit-secret-at-least-32-characters",
         algorithm="HS256",
     )
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(InvalidToken):
         decode_acces_token(token, "access")
-    assert error.value.status_code == 401
 
 
 def test_observed_signed_token_without_exp_accepted():
@@ -52,7 +53,9 @@ def test_observed_signed_token_without_exp_accepted():
 
 
 def test_observed_refresh_token_collision_in_same_second():
-    with patch("app.core.security.datetime") as clock:
+    with patch(
+        "app.modules.auth.infrastructure.services.jwt_token_service.datetime"
+    ) as clock:
         clock.now.return_value = datetime(2026, 9, 10, tzinfo=UTC)
         first = create_refresh_token(
             {"sub": "audit@example.com", "family_id": "same-session"}

@@ -1,4 +1,6 @@
-from app.core.security import verify_password
+from app.modules.users.infrastructure.services.argon2_password_hasher import (
+    Argon2PasswordHasher,
+)
 
 
 async def test_get_paginated(client, admin_token, test_user):
@@ -30,4 +32,4 @@ async def test_update_user_crud(client, admin_token, test_user, db_session):
     assert response.json()["lastname"] == "Name"
     await db_session.refresh(test_user)
     assert test_user.firstname == "Updated"
-    assert verify_password("Password123!", test_user.hashed_password)
+    assert Argon2PasswordHasher().verify("Password123!", test_user.hashed_password)

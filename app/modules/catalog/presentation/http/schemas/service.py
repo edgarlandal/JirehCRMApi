@@ -2,7 +2,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import Field
 
-from app.shared.crm.application.dto.crm_base import (
+from app.shared.crm.presentation.http.schemas.crm_base import (
     Content,
     CRMFilters,
     CRMInput,

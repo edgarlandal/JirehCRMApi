@@ -12,9 +12,8 @@ Compara el código (31 de diciembre de 2026, commit `40af406`) con [AGENTS.md](.
 
 | Módulo | Le falta | Imports indebidos en `application/` |
 | --- | --- | --- |
-| `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets`, `ticket_comments` | Nada: son la plantilla para los demás | Ninguno |
-| `auth` | Entidad, contrato, excepciones, DTO, mapper | FastAPI, configuración, repositorio y tokens concretos |
-| `shared/crm` | No es un módulo, pero todos los CRM dependen de él | Pydantic y paginación |
+| `auth`, `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets`, `ticket_comments` | Nada: son la plantilla para los demás | Ninguno |
+| `shared/crm` | No es un módulo, pero todos los CRM dependen de él | Ninguno |
 
 ### Por tema
 
@@ -23,11 +22,11 @@ Compara el código (31 de diciembre de 2026, commit `40af406`) con [AGENTS.md](.
 | Alcance por cliente | Cumple | Se aplica en SQL y responde 404 |
 | Restricciones e historial | Cumple | `CHECK`, `RESTRICT` e índices presentes |
 | Consultas acotadas | Cumple | Máximo 100 y orden estable |
-| Errores | Parcial | Solo `auth` lanza `HTTPException` en aplicación |
+| Errores | Cumple | Nacen como excepciones de dominio y se traducen en la capa HTTP |
 | Sesiones | Cumple | Tokens únicos y rotación atómica |
 | Límite de peticiones | Cumple | General y por ruta; solo confía en el proxy configurado |
 | Validación de usuarios | Cumple | Longitudes limitadas; rechaza campos desconocidos |
-| Atomicidad | Parcial | El login guarda en varios commits separados |
+| Atomicidad | Cumple | El login guarda el acceso y la sesión en una sola transacción |
 | Concurrencia | Cumple | El estado de un ticket está siempre protegido; las demás ediciones, cuando el cliente envía `expected_updated_at` |
 | Registro de operaciones sensibles | Cumple | Administración, archivado de clientes y reasignación de clientes, citas y tickets |
 | Pruebas | Parcial | Suite en verde desde la etapa 1; integración verificada también en PostgreSQL |
@@ -80,7 +79,7 @@ la siguiente renovación se tomaba como reutilización y cerraba la sesión.
 | 9 | Citas | 5 |
 | 10 | Tickets | 7 |
 | 11 | Comentarios de tickets | 5 |
-| 12 | Autenticación | 6 |
+| 12 | Autenticación | 8 |
 | 13 | Producción (**aplazada**) | 7 |
 | 14 | Crecimiento | Según necesidad |
 
@@ -373,23 +372,30 @@ Los módulos siguen el orden de sus dependencias, del más simple al más comple
 - **Objetivo:** `auth` cumple el estándar. Va al final para aplicar un patrón ya probado en la parte más delicada.
 - **Rama:** `etapa-12-autenticacion`
 
-- [ ] **Paso 12.1.** Crear entidad, excepciones y contrato del refresh token.
+- [x] **Paso 12.1.** Crear entidad, excepciones y contrato del refresh token.
   - Commit: `refactor(auth): agregar entidad, excepciones y contrato`
   - Terminado cuando: la suite sigue en verde.
-- [ ] **Paso 12.2.** Crear el mapper y adaptar el repositorio.
+- [x] **Paso 12.2.** Crear el mapper y adaptar el repositorio.
   - Commit: `refactor(auth): separar la persistencia del refresh token`
   - Terminado cuando: el repositorio devuelve entidades.
-- [ ] **Paso 12.3.** Definir el puerto que emite y lee tokens.
+- [x] **Paso 12.3.** Definir el puerto que emite y lee tokens.
   - Commit: `refactor(auth): desacoplar la emisión de tokens`
   - Terminado cuando: `application/` no importa JWT ni configuración.
-- [ ] **Paso 12.4.** Crear un caso de uso para login, refresh y logout.
+- [x] **Paso 12.4.** Crear un caso de uso para login, refresh y logout.
   - Commit: `refactor(auth): dividir el servicio en casos de uso`
   - Terminado cuando: códigos, mensajes y OpenAPI no cambian.
-- [ ] **Paso 12.5.** Guardar el login en una sola transacción (refresh ya lo hace desde 2.3).
+- [x] **Paso 12.5.** Guardar el login en una sola transacción (refresh ya lo hace desde 2.3).
   - Commit: `fix(auth): guardar la sesión en una sola transacción`
   - Terminado cuando: un fallo intermedio no deja datos a medias.
-- [ ] **Paso 12.6.** Retirar `app/core/security.py` y lo que quede sin uso.
+- [x] **Paso 12.6.** Retirar `app/core/security.py` y lo que quede sin uso.
   - Commit: `refactor(auth): retirar la fachada de seguridad`
+  - Terminado cuando: nadie importa `app/core/security.py`.
+
+- [x] **Paso 12.7.** Igualar el trabajo del login cuando el correo no existe.
+  - Commit: `fix(auth): no revelar por tiempo si un correo existe`
+  - Terminado cuando: ambos casos verifican una contraseña.
+- [x] **Paso 12.8.** Mover a la capa HTTP los schemas y filtros comunes de `shared/crm`.
+  - Commit: `refactor(crm): separar los schemas comunes de la aplicación`
   - Terminado cuando: la lista de excepciones de arquitectura queda vacía.
 
 **Prueba de cierre:** entrar, renovar y salir; desactivar una cuenta y confirmar que no entra.

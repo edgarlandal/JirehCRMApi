@@ -1,12 +1,1 @@
-# Imports que aún incumplen AGENTS.md. Esta lista solo puede reducirse:
-# al corregir uno, elimina su línea.
-app/core/security.py -> app.modules.auth.infrastructure.security.tokens
-app/core/security.py -> app.modules.users.infrastructure.services.argon2_password_hasher
-app/modules/auth/application/use_cases/authenticate.py -> app.core.config
-app/modules/auth/application/use_cases/authenticate.py -> app.modules.auth.infrastructure.persistence.repositories.sqlalchemy_refresh_token_repository
-app/modules/auth/application/use_cases/authenticate.py -> app.modules.auth.infrastructure.security.tokens
-app/modules/auth/application/use_cases/authenticate.py -> fastapi
-app/modules/auth/infrastructure/security/tokens.py -> fastapi
-app/shared/crm/application/dto/crm_base.py -> pydantic
-app/shared/crm/application/queries.py -> app.schemas.pagination
-app/shared/crm/application/queries.py -> pydantic
+# Imports que incumplen AGENTS.md. Está vacía y debe seguir así.

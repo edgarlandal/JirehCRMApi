@@ -19,6 +19,9 @@ from app.core.rate_limit import enforce_default_limits, limiter
 from app.modules.appointments.presentation.http.routes.appointments import (
     router as appointments_router,
 )
+from app.modules.auth.presentation.http.error_handlers import (
+    register_auth_error_handlers,
+)
 from app.modules.auth.presentation.http.routes.auth import router as auth_router
 from app.modules.catalog.presentation.http.routes.services import (
     router as catalog_router,
@@ -75,6 +78,7 @@ def create_app():
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
     register_exception_handler(app)
+    register_auth_error_handlers(app)
     register_crm_error_handlers(app)
 
     api_router = APIRouter(

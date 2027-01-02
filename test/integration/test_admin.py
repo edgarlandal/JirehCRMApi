@@ -6,14 +6,19 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.database import get_async_db
-from app.core.security import create_access_token, verify_password
 from app.modules.auth.infrastructure.persistence.models.refresh_token_model import (
     RefreshToken,
+)
+from app.modules.auth.infrastructure.services.jwt_token_service import (
+    create_access_token,
 )
 from app.modules.users.domain.enums import UserRole
 from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.modules.users.infrastructure.persistence.repositories.sqlalchemy_user_repository import (
     SQLAlchemyUserRepository,
+)
+from app.modules.users.infrastructure.services.argon2_password_hasher import (
+    Argon2PasswordHasher,
 )
 
 
@@ -44,7 +49,7 @@ async def test_admin_create_and_read_user(client, admin_headers, db_session):
     assert "password" not in data
     assert "hashed_password" not in data
     user = await db_session.scalar(select(User).where(User.email == data["email"]))
-    assert verify_password("Password123!", user.hashed_password)
+    assert Argon2PasswordHasher().verify("Password123!", user.hashed_password)
     response = await client.get(f"/api/v1/admin/{data['id']}", headers=admin_headers)
     assert response.status_code == 200
     assert response.json() == data
@@ -96,7 +101,7 @@ async def test_admin_update_fields(client, admin_headers, test_user, db_session)
     assert test_user.role == UserRole.ADMIN
     assert test_user.is_active is False
     assert test_user.is_verified is True
-    assert verify_password("Password123!", test_user.hashed_password)
+    assert Argon2PasswordHasher().verify("Password123!", test_user.hashed_password)
     response = await client.patch(
         f"/api/v1/admin/{test_user.id}",
         headers=admin_headers,

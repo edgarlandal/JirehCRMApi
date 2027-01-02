@@ -1,8 +1,9 @@
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,6 +34,11 @@ class SQLAlchemyUserRepository(UserRepository):
         for key, value in values.items():
             setattr(model, key, value)
         return await self._save(model)
+
+    async def record_login(self, user_id: UUID, at: datetime) -> None:
+        await self.db.execute(
+            update(UserModel).where(UserModel.id == user_id).values(last_login_at=at)
+        )
 
     async def delete(self, user: User) -> None:
         model = await self._get_model_by_id(user.id)

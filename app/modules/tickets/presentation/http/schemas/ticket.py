@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import Field
 
 from app.modules.tickets.domain.enums import TicketPriority, TicketStatus
-from app.shared.crm.application.dto.crm_base import (
+from app.shared.crm.presentation.http.schemas.crm_base import (
     Content,
     CRMFilters,
     CRMInput,

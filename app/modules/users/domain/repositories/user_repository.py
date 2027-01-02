@@ -1,6 +1,7 @@
 """Persistence port for user use cases."""
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -11,6 +12,10 @@ class UserRepository(Protocol):
     async def create(self, user: User) -> User: ...
 
     async def update(self, user: User, values: dict[str, object]) -> User: ...
+
+    async def record_login(self, user_id: UUID, at: datetime) -> None:
+        """Anota el acceso sin confirmar: lo hace la transacción de quien llama."""
+        ...
 
     async def delete(self, user: User) -> None: ...
 

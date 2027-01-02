@@ -180,9 +180,9 @@ Esta sección describe el código que existe para orientar mejoras; no implica q
 
 - `app/main.py` registra explícitamente los routers. Cada módulo compone sus repositorios y servicios en `presentation/http/dependencies.py`.
 - Los módulos CRM tienen rutas, esquemas, servicios/casos de uso y repositorios. En varios recursos, las carpetas `domain/` contienen principalmente paquetes vacíos o enums; las reglas de negocio están sobre todo en servicios de aplicación y modelos SQLAlchemy.
-- Los servicios CRM lanzan las excepciones de `shared/crm/domain/exceptions.py`; `shared/crm/presentation/http/error_handlers.py` las convierte en 403, 404, 409 o 422. Solo `auth` levanta todavía `HTTPException` en aplicación.
+- Los servicios CRM lanzan las excepciones de `shared/crm/domain/exceptions.py`; `shared/crm/presentation/http/error_handlers.py` las convierte en 403, 404, 409 o 422. `auth` sigue el mismo patrón con `auth/domain/exceptions.py` y su propio `error_handlers.py`.
 - La lógica compartida en `shared/crm` evita duplicar alcance, relaciones, paginación y CRUD. `CRMRelations` valida enlaces entre recursos; por ejemplo, comentarios depende de `GetTicketUseCase` para validar acceso al ticket.
-- Los repositorios gestionan `commit`, `refresh` y `rollback` en cada mutación. Esto mantiene cada escritura como transacción local y no ofrece atomicidad entre varias escrituras independientes.
+- Los repositorios gestionan `commit`, `refresh` y `rollback` en cada mutación. Esto mantiene cada escritura como transacción local y no ofrece atomicidad entre varias escrituras independientes. La excepción es el login, que guarda el último acceso y la sesión juntos mediante el puerto `Transaction`.
 - PostgreSQL es el almacenamiento de negocio y tokens de refresh. Redis se usa para rate limiting, no como caché CRM ni como fuente de datos. No se observa cola de tareas o bus de eventos.
 - El despliegue actual es una sola aplicación API y una sola base PostgreSQL. Uvicorn arranca con cuatro workers en el entrypoint de contenedor. Nginx solo aparece en la composición de producción.
 
@@ -267,7 +267,7 @@ La estructura es intencionalmente pequeña: no conviene crear un paquete por arc
 | `error_handlers.py` | `core/http/errors.py` o `presentation/http/errors.py`. | Es el borde de conversión a respuestas HTTP, no la capa de dominio. |
 | `exceptions.py` | Mantener solo errores técnicos compartidos en core. Errores de aplicación/dominio deben definirse junto al módulo que los origina. | Evita que un paquete global se convierta en catálogo de excepciones del negocio. |
 | `rate_limit.py` | Se queda en core o pasa a `presentation/http/rate_limit.py`. | Es una política transversal HTTP con backend intercambiable, no lógica CRM. |
-| `security.py` | JWT is implemented in `modules/auth/infrastructure/security/tokens.py`; Argon2 hashing is in `modules/users/infrastructure/services/`. `core/security.py` remains a compatibility facade. | Each owning module manages its identity security. |
+| `security.py` | Hecho: los JWT están en `modules/auth/infrastructure/services/jwt_token_service.py` y Argon2 en `modules/users/infrastructure/services/`. | Cada módulo gestiona su parte de la seguridad de identidad. |
 | `persistence_errors.py` | Hecho: `shared/crm/infrastructure/persistence/integrity_errors.py`. | Traduce errores del motor SQL; la capa de aplicación no debería depender de SQLAlchemy ni de códigos SQLSTATE. |
 | `datetime_utils.py` | Mover a appointments si solo normaliza fechas de citas; conservar una utilidad neutral compartida si tiene varios consumidores. | El criterio es uso real y semántica, no el tipo técnico `datetime`. |
 
@@ -294,7 +294,7 @@ flowchart LR
 
 1. Hacer inventario de importadores y fijar contratos actuales (status codes, mensajes públicos y formato de respuesta).
 2. Mover logging/middleware y handler a subpaquetes mediante módulos puente o reexports temporales; actualizar imports sin modificar comportamiento.
-3. Identity security is now split: JWT lives in `auth` and password hashing in `users`; remove the `core/security.py` facade after old imports are gone.
+3. Hecho: separar la seguridad de identidad (JWT en `auth`, contraseñas en `users`) y retirar la fachada `core/security.py`.
 4. Desacoplar errores de persistencia: repositorios/adaptadores convierten errores SQLAlchemy a errores propios; presentación mapea errores de aplicación a HTTP.
 5. Mover `datetime_utils.py` según uso y borrar utilidades duplicadas después de verificar todos los importadores.
 6. Añadir una regla de revisión/lint de dependencias: `core` no importa `modules`, y `domain/application` no importan FastAPI ni SQLAlchemy.
@@ -305,7 +305,7 @@ El primer resultado esperado es una carpeta `core` más predecible, no una reesc
 
 > La nota de [Propuesta de mejora](#propuesta-de-mejora) también aplica aquí.
 
-La organización actual está parcialmente modularizada: las rutas activas de negocio viven en `modules/*/presentation/http/routes/`, pero composición y dependencias comunes están centralizadas en `app/api/dependencies/`; health vive en `app/api/routes/healthy.py`; y existe `app/api/routes/users.py`, que no se monta desde `main.py`. Además, los archivos `presentation/http/schemas/` de CRM reexportan DTOs que actualmente se definen bajo `application/`. La paginación genérica vive en `app/schemas/pagination.py` y se importa desde rutas y desde aplicación.
+La organización actual está parcialmente modularizada: las rutas activas de negocio viven en `modules/*/presentation/http/routes/`, pero composición y dependencias comunes están centralizadas en `app/api/dependencies/`; health vive en `app/api/routes/healthy.py`; y existe `app/api/routes/users.py`, que no se monta desde `main.py`. Los schemas de cada recurso se definen en su `presentation/http/schemas/`, y las piezas comunes (`CRMInput`, `CRMPatch`, `CRMResponse`, `CRMFilters`), en `app/shared/crm/presentation/http/schemas/crm_base.py`. La paginación genérica vive en `app/schemas/pagination.py` y solo la usa la capa HTTP.
 
 ### Cómo lo dejaría
 
@@ -357,9 +357,9 @@ app/
 | Entidad/valor de dominio | `modules/<módulo>/domain/` | Solo invariantes y tipos del negocio que realmente existan; no duplicar Pydantic HTTP ni crear modelos por ceremonia. |
 | Modelo ORM | `modules/<módulo>/infrastructure/persistence/models/` | Persistencia SQLAlchemy; no se publica directamente en OpenAPI. |
 
-En concreto, dejaría `CustomerCreateRequest` y `CustomerResponse` en `customers/presentation/http/schemas`, aunque hoy sus definiciones estén en `application/dto/customer.py` y el archivo de schema solo las reexporte. Movería gradualmente `CRMInput`, `CRMPatch`, `CRMResponse` y los modelos Pydantic por recurso desde `shared/crm/application/dto` a los schemas HTTP de cada módulo. `shared/crm` puede conservar políticas, contratos de repositorio y lógica común de CRM, pero no debería ser dueño del contrato HTTP público.
+Hecho: cada recurso define sus schemas HTTP en su módulo, y la base común de `shared/crm` está en su capa `presentation/`. `application/` ya no conoce Pydantic.
 
-La paginación requiere una separación puntual: `limit`/`offset` son parámetros HTTP, mientras el resultado paginado del caso de uso puede ser un `PageResult(items, total, limit, offset)` interno. La capa HTTP lo convierte en `PaginatedResponse[ResourceResponse]`. Así `application/queries.py` deja de heredar de un modelo destinado a parsear query strings. Hay que conservar exactamente el JSON actual (`items`, `total`, `limit`, `offset`) durante la transición.
+Hecho: `limit` y `offset` son parámetros HTTP. Los casos de uso devuelven registros y total, y la ruta construye `PaginateResponse` (`items`, `total`, `limit`, `offset`).
 
 ### Decisiones concretas sobre `app/api/`
 

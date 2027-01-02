@@ -9,8 +9,10 @@ from sqlalchemy import event, update
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.database import get_async_db
-from app.core.security import create_access_token
 from app.main import create_app
+from app.modules.auth.infrastructure.services.jwt_token_service import (
+    create_access_token,
+)
 from app.modules.tickets.infrastructure.persistence.models.ticket import Ticket
 from app.shared.crm.application.use_cases.crm_relations import CRMRelations
 from app.shared.crm.infrastructure.persistence.models import crm_base
