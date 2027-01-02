@@ -45,6 +45,16 @@ Los filtros de los esquemas `Filters` se reciben como query parameters, no como 
 
 `/docs` y `/openapi.json` describen cuerpos, respuestas, filtros y autenticación. Los UUID y filtros inválidos devuelven 422, los recursos ausentes o ajenos 404, las operaciones reservadas al administrador 403 y los conflictos de negocio 409. La ausencia de token devuelve 401 y las cuentas inactivas conservan el 400 de la dependencia existente.
 
+### Cambio de contraseña
+
+`POST /api/v1/users/me/password` recibe `current_password` y `new_password`, y responde 200 con los tokens de una sesión nueva. Disponible para cualquier usuario activo, siempre sobre su propia cuenta.
+
+- La contraseña nueva cumple la misma política que el registro (de 8 a 128 caracteres, con mayúscula, minúscula y número) y debe ser distinta de la actual. Los espacios cuentan.
+- Se cierran **todas** las sesiones del usuario, también la actual: quien la cambia continúa con los tokens de la respuesta. Los access tokens anteriores también dejan de servir de inmediato (401).
+- Una contraseña actual incorrecta devuelve 422, no 401, con `body -> current_password` en `details`. Si otra petición la cambió antes, el resultado es el mismo.
+- El límite es de 5 intentos por minuto y usuario. Las peticiones rechazadas por formato no cuentan.
+- El log registra `auth.password_changed` y `auth.password_change_failed` con el identificador del usuario y el motivo, sin correo, contraseñas ni tokens.
+
 ## Relaciones e historial
 
 - `Customer` tiene contactos, interacciones, citas y tickets. Su creador y responsable referencian a `User` por separado.

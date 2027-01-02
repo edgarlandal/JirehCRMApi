@@ -1,4 +1,3 @@
-import re
 import uuid
 from datetime import datetime
 from typing import Any
@@ -7,6 +6,10 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.modules.users.domain.enums import UserRole
 from app.modules.users.domain.policies.email import normalize_email
+from app.modules.users.presentation.http.validators import (
+    MAX_PASSWORD_LENGTH,
+    NewPassword,
+)
 
 
 class UserBase(BaseModel):
@@ -34,20 +37,7 @@ class UserCreate(UserBase):
 
     firstname: str = Field(max_length=255)
     lastname: str = Field(max_length=255)
-    password: str = Field(max_length=128)
-
-    @field_validator("password")
-    @classmethod
-    def validate_password_policy(cls, v: str) -> str:
-        if len(v) < 8:
-            raise ValueError("The password must be at least 8 character long")
-        if not re.search(r"[A-Z]", v):
-            raise ValueError("It must include at least one capital letter")
-        if not re.search(r"[a-z]", v):
-            raise ValueError("It must include at least one lowercase letter")
-        if not re.search(r"[0-9]", v):
-            raise ValueError("It must include at least one number")
-        return v
+    password: NewPassword
 
 
 class UserProfileUpdate(BaseModel):
@@ -65,6 +55,14 @@ class UserProfileUpdate(BaseModel):
         if value is None:
             raise ValueError("El valor no puede ser null.")
         return value
+
+
+class ChangePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Sin la política: una cuenta antigua podría no cumplirla.
+    current_password: str = Field(max_length=MAX_PASSWORD_LENGTH)
+    new_password: NewPassword
 
 
 class UserAdminUpdate(UserProfileUpdate):

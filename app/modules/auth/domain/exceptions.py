@@ -13,6 +13,14 @@ class InactiveAccount(AuthError):
     pass
 
 
+class IncorrectCurrentPassword(AuthError):
+    """La sesión es válida, pero no se confirmó la contraseña."""
+
+
+class PasswordUnchanged(AuthError):
+    pass
+
+
 class InvalidToken(AuthError):
     """Firma, formato, tipo o vigencia incorrectos."""
 

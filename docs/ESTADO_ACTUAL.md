@@ -1,19 +1,19 @@
 # Estado actual del proyecto
 
-Actualizado el 1 de enero de 2027, tras el paso 12.8 del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
+Actualizado el 2 de enero de 2027, tras la etapa 12 y el cambio de contraseña, fuera del [plan de trabajo](PLAN_DE_TRABAJO.md). Para el diseño consulte [ARQUITECTURA.md](ARQUITECTURA.md); para las reglas de negocio, [CRM.md](CRM.md).
 
 ## Resumen
 
-- La API está completa para su alcance actual: autenticación, usuarios, administración y siete recursos CRM (28 rutas, 47 operaciones). `docs/openapi.json` coincide con el código.
+- La API está completa para su alcance actual: autenticación, usuarios, administración y siete recursos CRM (29 rutas, 48 operaciones). `docs/openapi.json` coincide con el código.
 - `auth`, `users`, `catalog`, `customers`, `contacts`, `interactions`, `appointments`, `tickets` y `ticket_comments` cumplen la arquitectura y sirven de plantilla.
-- **La suite está en verde: 368 pruebas pasan.**
+- **La suite está en verde: 384 pruebas pasan.**
 - **No está lista para producción.** Falta la etapa de despliegue; Nginx tiene un dominio de ejemplo.
 
 ## Estado por módulo
 
 | Módulo | Funcionalidad | Arquitectura |
 | --- | --- | --- |
-| `auth` | Login, logout, refresh con rotación, registro | Estándar completo: entidad, contrato, puerto de tokens y un caso de uso por operación |
+| `auth` | Login, logout, refresh con rotación, registro y cambio de contraseña | Estándar completo: entidad, contrato, puerto de tokens y un caso de uso por operación |
 | `users` | Perfil propio, empleados asignables y administración | Plantilla: entidad, puertos, casos de uso y mapper, sin imports indebidos |
 | `catalog` | Alta, listado con filtros, consulta, edición y desactivación | Estándar completo: entidad, contrato, mapper y un caso de uso por operación |
 | `customers` | Alta, listado con filtros, consulta, edición, archivado y registro de reasignaciones | Estándar completo |
@@ -27,9 +27,9 @@ Migraciones: tres revisiones, un único head (`e5b8d3f17a29`).
 
 | Comprobación | Resultado |
 | --- | --- |
-| `test/integration` | 233 pasan y 16 se omiten: requieren PostgreSQL |
+| `test/integration` | 249 pasan y 20 se omiten: requieren PostgreSQL |
 | `test/unit` y `test/test_logging.py` | 135 pasan |
-| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 249 pruebas de integración pasan tras el paso 12.8 |
+| `scripts/verify_crm_migration.py`, en PostgreSQL 16 | Migraciones correctas y 269 pruebas de integración pasan tras el cambio de contraseña |
 | `scripts/security_probes.py` | 7 pasan, 7 fallan (véase abajo) |
 | Ruff | Sin avisos; configurado en `ruff.toml` |
 | Límites entre capas | Sin imports indebidos; la lista de excepciones está vacía |
@@ -51,6 +51,7 @@ Ninguno reproducido pendiente.
 2. **No hay forma prevista de crear el primer administrador.** El registro siempre crea `USER`; hay que editar la base a mano, con el correo en minúsculas para que pueda iniciar sesión.
 3. **`ENVIROMENT`, `DEBUG`, `DB_ECHO` y `PORT` no tienen efecto.** En consecuencia, `/docs` queda público en producción y la aplicación no envía HSTS (Nginx sí).
 4. **El registro revela si un correo tiene cuenta.** `POST /auth/register` es público y responde `Email is registerd` si ya existe. Lo frena su límite de 3 peticiones por hora y dirección. El login ya no lo revela (paso 12.7).
+5. **Una sesión puede sobrevivir a la detección de un token reutilizado.** Si alguien renueva dos veces seguidas mientras `revoke_family` cierra la familia, el último token sigue vivo. El cambio de contraseña no tiene este hueco. *Reproducido en SQL con el mismo patrón, no a través de la API.*
 
 ### Despliegue
 

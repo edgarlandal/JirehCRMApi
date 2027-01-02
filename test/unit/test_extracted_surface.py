@@ -20,6 +20,7 @@ def test_api_registers_existing_and_crm_endpoints():
         ("GET", "/api/v1/users/me"),
         ("PATCH", "/api/v1/users/me"),
         ("DELETE", "/api/v1/users/me"),
+        ("POST", "/api/v1/users/me/password"),
         ("GET", "/api/v1/users/assignable"),
         ("POST", "/api/v1/admin"),
         ("GET", "/api/v1/admin"),

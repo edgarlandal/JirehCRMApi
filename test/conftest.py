@@ -1,5 +1,6 @@
 import os
 from collections.abc import AsyncGenerator
+from datetime import UTC
 
 import pytest
 import pytest_asyncio
@@ -7,6 +8,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.pool import StaticPool
 
 # Test configuration must never connect to the application's database or Redis.
@@ -24,6 +26,9 @@ for key, value in {
 
 from app.core.database import Base, get_async_db
 from app.main import create_app
+from app.modules.auth.infrastructure.persistence.models.refresh_token_model import (
+    RefreshToken,
+)
 from app.modules.auth.infrastructure.services.jwt_token_service import (
     create_access_token,
 )
@@ -32,6 +37,13 @@ from app.modules.users.infrastructure.persistence.models.user_model import User
 from app.modules.users.infrastructure.services.argon2_password_hasher import (
     Argon2PasswordHasher,
 )
+
+
+@event.listens_for(RefreshToken, "load")
+@event.listens_for(RefreshToken, "refresh")
+def restore_timezone_lost_by_sqlite(token, *_):
+    if token.expires_at.tzinfo is None:
+        set_committed_value(token, "expires_at", token.expires_at.replace(tzinfo=UTC))
 
 
 @pytest_asyncio.fixture
@@ -95,6 +107,24 @@ async def client(db_session) -> AsyncGenerator[AsyncClient, None]:
     finally:
         app.dependency_overrides.clear()
         app.state.limiter.reset()
+
+
+@pytest.fixture
+def postgres_only(engine_test):
+    if engine_test.dialect.name != "postgresql":
+        pytest.skip("Requiere PostgreSQL; lo ejecuta verify_crm_migration")
+
+
+@pytest.fixture
+def independent_sessions(postgres_only, client, engine_test, monkeypatch):
+    """Cada petición usa su propia conexión, como en producción."""
+
+    async def independent_session():
+        async with async_sessionmaker(engine_test, expire_on_commit=False)() as session:
+            yield session
+
+    overrides = client._transport.app.dependency_overrides
+    monkeypatch.setitem(overrides, get_async_db, independent_session)
 
 
 @pytest_asyncio.fixture

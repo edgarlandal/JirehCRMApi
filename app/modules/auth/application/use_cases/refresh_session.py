@@ -38,7 +38,7 @@ class RefreshSessionUseCase:
         if user is None or not user.is_active:
             raise SessionRejected("User not found or inactive")
 
-        issued = self.tokens.issue(user.email, current.family_id)
+        issued = self.tokens.issue(user.email, current.family_id, user.hashed_password)
         renewed = RefreshToken(
             id=None,  # Lo asigna el adaptador de persistencia.
             user_email=current.user_email,

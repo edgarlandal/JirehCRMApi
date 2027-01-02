@@ -1,8 +1,17 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
-from app.modules.auth.presentation.http.dependencies import ActiveUser, require_role
+from app.core.rate_limit import limiter, user_key
+from app.modules.auth.application.use_cases.change_password import (
+    ChangePasswordUseCase,
+)
+from app.modules.auth.presentation.http.dependencies import (
+    ActiveUser,
+    get_change_password_use_case,
+    require_role,
+)
+from app.modules.auth.presentation.http.schemas.auth import TokenRespose
 from app.modules.users.application.dto.user_dto import CreateUser, UpdateUser
 from app.modules.users.application.use_cases.create_user import CreateUserUseCase
 from app.modules.users.application.use_cases.delete_user import DeleteUserUseCase
@@ -26,6 +35,7 @@ from app.modules.users.presentation.http.dependencies import (
 )
 from app.modules.users.presentation.http.schemas.user import (
     AssignableUserResponse,
+    ChangePasswordRequest,
     UserCreate,
     UserProfileUpdate,
     UserReponse,
@@ -97,6 +107,17 @@ async def update_profile(
         )
     except UserNotFound as exc:
         raise HTTPException(status_code=404, detail="User not found") from exc
+
+
+@router.post("/me/password", response_model=TokenRespose)
+@limiter.limit("5/minute", key_func=user_key)
+async def change_password(
+    request: Request,
+    data: ChangePasswordRequest,
+    actor: ActiveUser,
+    use_case: Annotated[ChangePasswordUseCase, Depends(get_change_password_use_case)],
+):
+    return await use_case.execute(actor, data.current_password, data.new_password)
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)

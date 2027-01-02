@@ -444,7 +444,7 @@ Las rutas responden y su contrato está en `/docs` y en `docs/openapi.json`. Ord
 | Orden | Pantalla | Rutas bajo `/api/v1` | Estado |
 | --- | --- | --- | --- |
 | 1 | Login y sesión | `/auth/login`, `/auth/refresh`, `/auth/logout` | Integrar |
-| 2 | Registro y perfil | `/auth/register`, `/users/me` | Integrar. Nombres hasta 255 caracteres y contraseña de 8 a 128; un campo desconocido devuelve 422. Eliminar cuenta: tratar el 409 |
+| 2 | Registro y perfil | `/auth/register`, `/users/me`, `/users/me/password` | Integrar. Nombres hasta 255 caracteres y contraseña de 8 a 128; un campo desconocido devuelve 422. Eliminar cuenta: tratar el 409. Cambiar contraseña: guardar los tokens de la respuesta |
 | 3 | Catálogo de servicios | `/services` | Integrar |
 | 4 | Clientes: lista, ficha y formulario | `/customers` | Integrar |
 | 5 | Contactos, dentro de la ficha | `/contacts?customer_id=` | Integrar |
@@ -483,7 +483,7 @@ Los errores tienen cuatro formas; conviene un único intérprete:
 
 La API todavía no ofrece lo siguiente, y no está programado:
 
-1. **Cambiar o recuperar la contraseña**, y verificar el correo.
+1. **Recuperar una contraseña olvidada** y verificar el correo: requieren un servicio de envío. Cambiarla con la sesión iniciada ya es posible (`POST /users/me/password`).
 2. **Indicadores para un panel** de inicio.
 3. **Orden configurable** en los listados, salvo el de citas por `starts_at`, y búsqueda por texto en citas e interacciones.
 

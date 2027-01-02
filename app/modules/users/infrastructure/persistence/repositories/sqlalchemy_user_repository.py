@@ -35,10 +35,37 @@ class SQLAlchemyUserRepository(UserRepository):
             setattr(model, key, value)
         return await self._save(model)
 
-    async def record_login(self, user_id: UUID, at: datetime) -> None:
-        await self.db.execute(
-            update(UserModel).where(UserModel.id == user_id).values(last_login_at=at)
+    async def record_login(
+        self, user_id: UUID, verified_hash: str, at: datetime
+    ) -> bool:
+        result = await self.db.execute(
+            update(UserModel)
+            .where(
+                UserModel.id == user_id,
+                UserModel.hashed_password == verified_hash,
+            )
+            .values(last_login_at=at)
         )
+        return result.rowcount == 1
+
+    async def replace_password(
+        self, user_id: UUID, current_hash: str, new_hash: str
+    ) -> bool:
+        # FOR UPDATE frena también las claves foráneas de las sesiones nuevas; el
+        # bloqueo del UPDATE no lo haría.
+        locked = await self.db.scalar(
+            select(UserModel.id)
+            .where(UserModel.id == user_id, UserModel.hashed_password == current_hash)
+            .with_for_update()
+        )
+        if locked is None:
+            return False
+        await self.db.execute(
+            update(UserModel)
+            .where(UserModel.id == user_id)
+            .values(hashed_password=new_hash)
+        )
+        return True
 
     async def delete(self, user: User) -> None:
         model = await self._get_model_by_id(user.id)
