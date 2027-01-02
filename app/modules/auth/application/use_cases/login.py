@@ -33,7 +33,11 @@ class LoginUseCase:
 
     async def execute(self, email: str, password: str) -> SessionTokens:
         user = await self.users.get_by_email(normalize_email(email))
-        if not user or not self.password_hasher.verify(password, user.hashed_password):
+        # Se verifica aunque no haya cuenta: el tiempo no debe revelar si existe.
+        is_valid = self.password_hasher.verify(
+            password, user.hashed_password if user else None
+        )
+        if user is None or not is_valid:
             logger.warning(
                 "Authentication attempt failed: Invalid credentials",
                 event="auth.login_failed",

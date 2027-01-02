@@ -391,7 +391,7 @@ Los módulos siguen el orden de sus dependencias, del más simple al más comple
   - Commit: `refactor(auth): retirar la fachada de seguridad`
   - Terminado cuando: nadie importa `app/core/security.py`.
 
-- [ ] **Paso 12.7.** Igualar el trabajo del login cuando el correo no existe.
+- [x] **Paso 12.7.** Igualar el trabajo del login cuando el correo no existe.
   - Commit: `fix(auth): no revelar por tiempo si un correo existe`
   - Terminado cuando: ambos casos verifican una contraseña.
 - [ ] **Paso 12.8.** Mover a la capa HTTP los schemas y filtros comunes de `shared/crm`.

@@ -2,6 +2,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from argon2 import PasswordHasher, extract_parameters
 from sqlalchemy import event, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker
@@ -190,14 +191,24 @@ async def test_only_one_of_two_simultaneous_renewals_succeeds(
     [("test@example.com", "Incorrecta123!"), ("nadie@example.com", "Password123!")],
 )
 async def test_login_does_not_reveal_which_credential_failed(
-    client, test_user, email, password
+    client, test_user, email, password, monkeypatch
 ):
+    verified = []
+    verify = PasswordHasher.verify
+
+    def record(self, hashed_password, password):
+        verified.append(extract_parameters(hashed_password))
+        return verify(self, hashed_password, password)
+
+    monkeypatch.setattr(PasswordHasher, "verify", record)
     response = await client.post(
         "/api/v1/auth/login", data={"username": email, "password": password}
     )
     assert response.status_code == 400
     assert response.json() == {"detail": "Invalids Credentials"}
     assert response.headers["WWW-Authenticate"] == "Bearer"
+    # El mismo trabajo de Argon2: el tiempo tampoco distingue los casos.
+    assert verified == [extract_parameters(test_user.hashed_password)]
 
 
 async def test_only_a_saved_refresh_token_renews_the_session(
