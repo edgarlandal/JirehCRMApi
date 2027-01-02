@@ -3840,6 +3840,17 @@
             ],
             "title": "Assigned To Id"
           },
+          "assigned_to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To Name"
+          },
           "created_by_id": {
             "type": "string",
             "format": "uuid",
@@ -3857,6 +3868,7 @@
           "tax_id",
           "notes",
           "assigned_to_id",
+          "assigned_to_name",
           "created_by_id"
         ],
         "title": "CustomerResponse"
@@ -4697,6 +4709,10 @@
             "format": "uuid",
             "title": "Author User Id"
           },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name"
+          },
           "body": {
             "type": "string",
             "maxLength": 20000,
@@ -4715,6 +4731,7 @@
           "updated_at",
           "ticket_id",
           "author_user_id",
+          "author_name",
           "body",
           "is_internal"
         ],
